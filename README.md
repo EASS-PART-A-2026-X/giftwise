@@ -154,7 +154,7 @@ curl -s localhost:8000/people/upcoming
 
 - **Tools:** claude and gemini 
 - **Help received:** planning, code writing, tests, README
-- **How I verified it:** I ran the 92 tests, tested the /docs in Docker, including invalid input that received a 422, built and ran the API, and verified that data survives container deletion.Additionally, we collaboratively created a Word document explaining the entire codebase along with general insights essential for understanding and future project development.
+- **How I verified it:** I ran the 92 tests, tested the /docs in Docker, including invalid input that received a 422, built and ran the API, and verified that data survives container deletion. Additionally, I collaboratively created a Word document explaining the entire codebase along with general insights essential for understanding and future project development.
 
 ## Open-source evidence
 
