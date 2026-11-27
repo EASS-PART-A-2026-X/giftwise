@@ -103,7 +103,9 @@ What you can do there:
 - **Ideas**: AI gift suggestions, marked "Coming soon" (EX3)
 - **Add a person** (or the round + on a phone): name is required; everything else is optional
 
-Every save or delete can be undone from the bar at the top. A brand-new user can click
+Every save or delete can be undone from the bar at the top. At the bottom of every page:
+the privacy policy, and "Delete my data", which deletes all of the user's people and gifts
+(after typing DELETE) and signs them out. A brand-new user can click
 "or try it with sample people" to see the app filled in, then undo it. On a phone the navigation
 becomes a tab bar at the bottom.
 
@@ -156,6 +158,7 @@ data.
 | `sign_in_shown` / `signed_in` | the sign-in screen is shown / a user is signed in | none |
 | `sample_data_added` | "try it with sample people" is clicked | none |
 | `undone` | Undo is clicked | `kind` (what was undone) |
+| `data_deleted` | a user deletes all their data | `people` (count) |
 
 ## Sign-in
 
@@ -242,7 +245,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `107 passed`, `All checks passed!` and `... files already formatted`. Each test uses its
+Expected: `110 passed`, `All checks passed!` and `... files already formatted`. Each test uses its
 own temporary SQLite file and needs no running server. To run the same tests on PostgreSQL, set
 `TEST_DATABASE_URL` to an empty database (every test drops the tables first). `tests/test_persistence.py` checks that
 data survives a restart; `tests/test_birthdays.py` pins "today" to a fixed date so results never
@@ -259,7 +262,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `55 passed`, `All checks passed!` and `... files already formatted`. These need no running
+Expected: `59 passed`, `All checks passed!` and `... files already formatted`. These need no running
 server: `tests/test_app.py` runs the page with Streamlit's `AppTest` and fakes the backend with
 `respx`, checking the exact JSON each form sends, every error message, navigation and Undo.
 `tests/test_helpers.py` checks the money sums, the calendar file and the sample data.
@@ -295,6 +298,7 @@ backend has `API_TOKEN` set, it also needs `Authorization: Bearer <API_TOKEN>` (
 | GET | `/gifts/{id}` | 200 | 404, 422 |
 | PATCH | `/gifts/{id}` | 200 | 404, 422 |
 | DELETE | `/gifts/{id}` | 204 | 404, 422 |
+| DELETE | `/me`: all of this user's people and gifts, answers `{"deleted_people": n}` | 200 | 422 |
 
 Examples:
 

@@ -204,6 +204,16 @@ def delete_person(person_id: IdPath, session: SessionDep, owner: OwnerDep) -> Re
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+@app.delete("/me")
+def delete_my_data(session: SessionDep, owner: OwnerDep) -> dict[str, int]:
+    """Deletes everything of the calling user: all their people and all their gifts."""
+    people = session.exec(select(Person).where(Person.owner == owner)).all()
+    for person in people:
+        session.delete(person)  # their gifts go with them
+    session.commit()
+    return {"deleted_people": len(people)}
+
+
 # ---------- gifts ----------
 
 

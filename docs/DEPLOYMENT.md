@@ -98,6 +98,7 @@ Rules that matter:
 | see the data | Neon → Tables, or SQL Editor |
 | count users who saved data | Neon SQL Editor: `select owner, count(*) from person group by owner;` |
 | count sign-ins | PostHog → events `signed_in` |
+| delete a user's data | they click "Delete my data" (bottom of every page); by hand: Neon SQL Editor `delete from person where owner = 'google:…';` (their gifts go too) |
 | roll back a bad push | `git revert <commit>` then `git push origin main` |
 
 The app stores no names or emails of users: only Google's account id (`google:<sub>`) as

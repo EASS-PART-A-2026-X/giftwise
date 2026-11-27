@@ -521,3 +521,52 @@ def test_privacy_policy_is_open_to_everyone(backend):
     assert not has_button(at, "sign-in")  # no sign-in needed to read it
     assert not intro_shown(at)
     assert not people.called
+
+
+# ---------- deleting all of one's data ----------
+
+
+def test_delete_my_data_needs_typing_delete(backend):
+    wipe = backend.delete("/me").mock(return_value=httpx.Response(200, json={"deleted_people": 1}))
+    at = start_app(backend, [NOA])
+    at.button(key="delete-my-data").click().run()
+    assert at.button(key="confirm-delete").disabled  # nothing typed yet
+    at.text_input(key="confirm-delete-text").input("delete please").run()
+    assert at.button(key="confirm-delete").disabled
+    at.text_input(key="confirm-delete-text").input("DELETE").run()
+    assert not at.button(key="confirm-delete").disabled
+    at.button(key="confirm-delete").click().run()
+    assert wipe.called
+    assert "Deleted all your data (1 people)." in toasts(at)
+    assert not has_button(at, "undo")  # for good: no Undo
+    assert not has_button(at, "confirm-delete")  # the box closed
+
+
+def test_delete_my_data_can_be_cancelled(backend):
+    wipe = backend.delete("/me").mock(return_value=httpx.Response(200, json={"deleted_people": 0}))
+    at = start_app(backend, [NOA])
+    at.button(key="delete-my-data").click().run()
+    at.button(key="cancel-delete").click().run()
+    assert not has_button(at, "confirm-delete")
+    assert not wipe.called
+
+
+def test_signed_in_user_is_signed_out_after_deleting(backend, monkeypatch):
+    import auth
+
+    backend.delete("/me").mock(return_value=httpx.Response(200, json={"deleted_people": 0}))
+    signed_out = []
+    monkeypatch.setattr(auth, "login_enabled", lambda: True)
+    monkeypatch.setattr(auth, "current_user", lambda: {"id": "google:1", "name": "Dana"})
+    monkeypatch.setattr(auth, "sign_out", lambda: signed_out.append(True))
+    at = start_app(backend)
+    at.button(key="delete-my-data").click().run()
+    at.text_input(key="confirm-delete-text").input("DELETE").run()
+    at.button(key="confirm-delete").click().run()
+    assert signed_out == [True]
+    assert backend.calls.last.request.headers["X-User"] == "google:1"
+
+
+def test_footer_links_to_the_privacy_policy(backend):
+    at = start_app(backend)
+    assert any("(/?page=privacy)" in m.value for m in at.markdown)

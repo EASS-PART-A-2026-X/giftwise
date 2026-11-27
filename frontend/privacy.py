@@ -1,6 +1,6 @@
 """The privacy policy, shown at ?page=privacy (Google sign-in needs a public link to it)."""
 
-UPDATED = "27 November 2026"
+UPDATED = "28 November 2026"
 CONTACT = "danielingerman1928@gmail.com"
 
 POLICY = f"""
@@ -34,6 +34,10 @@ The app runs on Streamlit Community Cloud and the data on Render (servers in the
 
 ### Deleting your data
 
-Deleting a person in the app deletes them and their gifts. To delete everything, or for
-any question, email {CONTACT}.
+- **One person:** open them in People and click "Delete person". Their gifts go with them.
+- **Everything:** click "Delete my data" at the bottom of any page and type DELETE. All
+  your people and gifts are deleted at once, for good, and you are signed out. Nothing of
+  yours is left with us.
+
+For any question, email {CONTACT}.
 """

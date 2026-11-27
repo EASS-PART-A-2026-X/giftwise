@@ -243,6 +243,23 @@ def add_sample_data(uid: str) -> None:
     done("Added 3 sample people. Have a look around!", undo=("delete_ids", created))
 
 
+def delete_my_data(uid: str) -> None:
+    try:
+        deleted = api.delete_my_data(uid)
+    except api.BackendError as exc:
+        show_error(exc)
+        return
+    track("data_deleted", people=deleted)
+    st.session_state.pop("feedback", None)  # nothing left to undo
+    st.session_state.pop("confirm_delete", None)
+    if auth.login_enabled():
+        st.session_state["data_deleted"] = True
+        auth.sign_out()  # back to the sign-in screen
+    else:
+        go("home")
+        done(f"Deleted all your data ({deleted} people).")
+
+
 # ---------- intro: once per visit ----------
 
 background.show_background()
@@ -275,6 +292,8 @@ if (
 # ---------- who is this? ----------
 
 if user is None:  # sign-in is on and nobody is signed in yet
+    if st.session_state.pop("data_deleted", False):
+        st.success("Your data was deleted and you are signed out.")
     st.html(
         '<div style="text-align:center;padding:8px 0 4px">'
         '<div style="font:700 46px/1.1 Georgia,serif">'
@@ -650,3 +669,37 @@ elif page == "add":
                 )
                 go("home")  # straight to the countdown: the moment GiftWise is useful
                 done(f"Added {created['name']}.")
+
+# ---------- footer: privacy, and deleting all of one's data ----------
+
+st.html('<div class="gw-footer-line"></div>')
+privacy_col, delete_col = st.columns([3, 1], vertical_alignment="center")
+privacy_col.markdown("[Privacy policy](/?page=privacy)")
+delete_col.button(
+    "Delete my data",
+    key="delete-my-data",
+    type="tertiary",
+    on_click=lambda: st.session_state.update(confirm_delete=True),
+)
+if st.session_state.get("confirm_delete"):
+    with st.container(key="confirm-delete-box", border=True):
+        st.markdown("**Delete all my data?**")
+        st.write(
+            "This deletes everyone you added and all their gifts, for good. It cannot be undone."
+        )
+        typed = st.text_input("Type DELETE to confirm", key="confirm-delete-text")
+        yes_col, no_col = st.columns(2)
+        if yes_col.button(
+            "Delete everything",
+            key="confirm-delete",
+            type="primary",
+            width="stretch",
+            disabled=typed.strip() != "DELETE",
+        ):
+            delete_my_data(uid)
+        no_col.button(
+            "Cancel",
+            key="cancel-delete",
+            width="stretch",
+            on_click=lambda: st.session_state.pop("confirm_delete", None),
+        )

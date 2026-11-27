@@ -373,6 +373,13 @@ a[data-testid^="stBaseLinkButton"]:active { transform: scale(0.94); }
 }
 .st-key-undo-bar [data-testid="stMarkdownContainer"] p { color: #fff; margin: 0; }
 .st-key-undo-bar button [data-testid="stMarkdownContainer"] p { color: #1f2a24; }
+
+/* footer: privacy link and "Delete my data", quiet and small */
+.gw-footer-line { border-top: 1px solid #e8e1d4; margin-top: 28px; }
+.st-key-delete-my-data,
+.st-key-delete-my-data > div { display: flex; justify-content: flex-end; width: 100%; }
+.st-key-delete-my-data button p { color: #8a958e !important; font-size: 13px; }
+.st-key-delete-my-data button:hover p { color: #c8102e !important; }
 .st-key-undo-bar button { min-height: 2.2rem !important; }
 
 @media (prefers-reduced-motion: reduce) {

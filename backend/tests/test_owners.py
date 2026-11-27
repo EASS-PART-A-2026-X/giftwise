@@ -105,3 +105,29 @@ def test_old_database_gets_the_owner_column(tmp_path):
 
     with client_for(f"sqlite:///{path}") as client:
         assert client.get("/people").json() == []  # nobody sees the old, ownerless rows
+
+
+def test_delete_my_data_removes_only_my_people_and_gifts(client, make_gift):
+    mine = make_gift()  # a person of A's with a gift
+    make_gift(title="Second")  # another person of A's
+    theirs = client.post("/people", json={"name": "Avi", "relationship": "family"}, headers=B)
+    their_gift = client.post(
+        f"/people/{theirs.json()['id']}/gifts", json={"title": "Book"}, headers=B
+    ).json()
+
+    response = client.delete("/me")
+    assert response.status_code == 200
+    assert response.json() == {"deleted_people": 2}
+    assert client.get("/people").json() == []
+    assert client.get(f"/gifts/{mine['id']}").status_code == 404  # gifts went too
+
+    assert [p["name"] for p in client.get("/people", headers=B).json()] == ["Avi"]
+    assert client.get(f"/gifts/{their_gift['id']}", headers=B).status_code == 200
+
+
+def test_delete_my_data_twice_is_fine(client):
+    assert client.delete("/me").json() == {"deleted_people": 0}
+
+
+def test_delete_my_data_needs_a_user(client):
+    assert client.delete("/me", headers={"X-User": ""}).status_code == 422
