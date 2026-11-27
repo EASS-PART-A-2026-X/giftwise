@@ -132,6 +132,9 @@ How it is set up:
 | database | Neon (free) | one PostgreSQL database; the backend creates the tables on startup |
 | frontend | Streamlit Community Cloud | main file `frontend/streamlit_app.py`, Python 3.14, secrets `BACKEND_URL`, `API_TOKEN`, `POSTHOG_API_KEY` and `[auth]` (see Sign-in) |
 
+Step-by-step setup, where every secret lives, day-to-day checks and the problems we hit:
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 Streamlit Cloud runs the app from the repository root, so it reads `.streamlit/config.toml` there;
 `frontend/tests/test_config.py` checks that it matches `frontend/.streamlit/config.toml`.
 
@@ -151,6 +154,8 @@ data.
 | `gift_deleted` | a gift is deleted | `status` |
 | `error_shown` | an error message is shown | `kind`, `status` (HTTP code, if any) |
 | `sign_in_shown` / `signed_in` | the sign-in screen is shown / a user is signed in | none |
+| `sample_data_added` | "try it with sample people" is clicked | none |
+| `undone` | Undo is clicked | `kind` (what was undone) |
 
 ## Sign-in
 
@@ -172,12 +177,14 @@ Each user signs in with Google and sees only their own people and gifts.
 ### Set it up
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), create a project, configure the
-   OAuth consent screen (External, then publish it), and create an OAuth client of type
+   OAuth consent screen (External; Branding needs the home page and the privacy policy
+   `https://giftwise.streamlit.app/?page=privacy`, then Audience → Publish app), and create
+   an OAuth client of type
    "Web application" with these authorized redirect URIs:
    `https://giftwise.streamlit.app/oauth2callback` and `http://localhost:8501/oauth2callback`.
 2. Make a random token: `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`.
    Run it twice: one value for `API_TOKEN`, one for `cookie_secret`.
-3. Render, backend service, Environment: add `API_TOKEN`.
+3. Render, backend service, Environment: add `API_TOKEN` (and `DATABASE_URL`, see Live demo).
 4. Streamlit Cloud, app Settings, Secrets (top-level keys first, then the `[auth]` table):
 
    ```toml
