@@ -1,0 +1,18 @@
+[browser]
+gatherUsageStats = false  # Streamlit collects usage stats unless you opt out
+
+[client]
+toolbarMode = "minimal"  # hide Deploy and the developer menu: it is a product, not a dev tool
+
+[server]
+headless = true
+address = "localhost"  # only this machine; the Compose container overrides it in EX3
+enableStaticServing = true  # serves static/ at /app/static (the background picture)
+
+[theme]
+base = "light"
+primaryColor = "#c8102e"             # festive red: buttons, links, focus
+backgroundColor = "#fffdf8"          # warm cream
+secondaryBackgroundColor = "#f3efe6"
+textColor = "#1f2a24"
+greenColor = "#1f7a46"               # evergreen for success messages

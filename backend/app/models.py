@@ -11,7 +11,14 @@ from datetime import UTC, date, datetime
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import AfterValidator, AnyHttpUrl, BeforeValidator, ConfigDict, model_validator
+from pydantic import (
+    AfterValidator,
+    AnyHttpUrl,
+    BeforeValidator,
+    ConfigDict,
+    StringConstraints,
+    model_validator,
+)
 from sqlalchemy import JSON, Column
 from sqlmodel import Field, Relationship, SQLModel
 
@@ -95,8 +102,10 @@ def _http_url(value: str | None) -> str | None:
     return str(AnyHttpUrl(value))  # raises for anything that is not http(s)
 
 
-Name = Annotated[str, BeforeValidator(_strip), Field(min_length=1, max_length=100)]
-Title = Annotated[str, BeforeValidator(_strip), Field(min_length=1, max_length=120)]
+# StringConstraints trims first, then checks the length, so "   " is reported as
+# "String should have at least 1 character" (a clear message for the frontend).
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Tags = Annotated[list[str], AfterValidator(_tags)]
 Birthday = Annotated[date | None, AfterValidator(_not_future)]
 Money = Annotated[int, Field(ge=0, le=MAX_MONEY)]
