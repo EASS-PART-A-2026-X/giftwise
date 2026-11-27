@@ -266,3 +266,15 @@ def test_analytics_is_off_without_a_key():
     import analytics
 
     assert not analytics.enabled()  # tests run without POSTHOG_API_KEY: nothing is sent
+
+
+def test_refresh_after_the_intro_goes_straight_to_the_dashboard(backend):
+    at = start_app(backend)
+    assert len(at.get("video")) == 1
+    assert at.query_params["intro"] == "seen"  # remembered in the address
+
+    refreshed = AppTest.from_file(APP, default_timeout=30)  # a refresh is a new session
+    refreshed.query_params["intro"] = "seen"
+    refreshed.run()
+    assert len(refreshed.get("video")) == 0
+    assert not refreshed.exception
