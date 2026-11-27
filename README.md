@@ -112,10 +112,17 @@ Error states, to check by hand:
 - App: <https://giftwise.streamlit.app> (Streamlit Community Cloud)
 - API: <https://giftwise-api-sd3e.onrender.com/docs> (Render, free instance)
 
-Both deploy automatically on every push to `main`. The free backend sleeps after 15 minutes
-without visits, so the first page load after a break can take up to a minute. Its SQLite file
-is not kept between deploys, so treat the live data as a demo. There is no login yet: everyone
-sees the same list, so do not enter real people's details.
+Both deploy automatically on every push to `main`. Limits of the free hosting:
+
+- The backend sleeps after about 15 minutes without visits. The first page load after a break
+  can take up to a minute; if the page shows an error, wait a moment and refresh.
+- When the backend sleeps or redeploys, its SQLite file is reset, so live data is gone after
+  about 15 minutes without visits. Treat it as a demo.
+- There is no login yet: everyone sees the same list, so do not enter real people's details.
+
+Planned: keep the data in a free PostgreSQL database (Neon), so it survives sleeps and deploys,
+and Google sign-in so each user sees only their own list (in progress on the `feature-login`
+branch).
 
 How it is set up:
 
