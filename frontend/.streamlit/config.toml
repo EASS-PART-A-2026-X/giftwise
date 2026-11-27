@@ -7,6 +7,7 @@ toolbarMode = "minimal"  # hide Deploy and the developer menu: it is a product, 
 [server]
 headless = true
 address = "localhost"  # only this machine; the Compose container overrides it in EX3
+enableStaticServing = true  # serves static/ at /app/static (the background picture)
 
 [theme]
 base = "light"

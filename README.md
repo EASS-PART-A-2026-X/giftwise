@@ -26,12 +26,12 @@ browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (
 - `frontend/streamlit_app.py`: the screens (Home dashboard, People, Add a person)
 - `frontend/cards.py`: HTML for the Home cards (tiles, next birthday, later this month)
 - `frontend/intro.py`: the opening video, shown once per visit
-- `frontend/background.py`: the animated pixel-art winter night behind the page (drawn in code)
+- `frontend/background.py`: the winter-night picture behind the page, with snow, smoke, sparks and fire glow animated on top
 - `frontend/style.py`: bubbly iPhone-style buttons, icon tabs with hover labels (CSS only)
 - `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
 - `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
 - `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
-- `frontend/background.py`: the animated pixel-art winter night behind the page (drawn in code)
+- `frontend/background.py`: the winter-night picture behind the page, with snow, smoke, sparks and fire glow animated on top
 - `frontend/style.py`: bubbly iPhone-style buttons, icon tabs with hover labels (CSS only)
 - `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
 - `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
@@ -224,6 +224,9 @@ curl -s localhost:8000/people/upcoming
 Opening video: "Santa sleigh" by doktorkleinmusic on
 [Pixabay](https://pixabay.com/videos/id-319696/), under the Pixabay Content License. Trimmed and sped
 up, no sound.
+
+Background picture (`frontend/static/winter-night.jpg`): generated with an AI image tool for this
+project; the animation on top of it is drawn in code.
 
 ## AI-use note
 
