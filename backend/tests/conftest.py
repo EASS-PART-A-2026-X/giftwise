@@ -1,12 +1,17 @@
-"""Shared test setup: every test gets its own fresh SQLite file and a fixed 'today'."""
+"""Shared test setup: every test gets its own fresh database and a fixed 'today'.
 
+By default each test gets a new SQLite file. With TEST_DATABASE_URL set to an empty
+PostgreSQL database, every test runs there instead (tables are dropped before each one).
+"""
+
+import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlmodel import Session, SQLModel
 
 import app.main as app_main
 from app.db import get_session, init_db, make_engine
@@ -41,7 +46,13 @@ def client_for(db_url: str, today: date = TODAY) -> Iterator[TestClient]:
 
 @pytest.fixture
 def db_url(tmp_path) -> str:
-    return f"sqlite:///{tmp_path / 'test.db'}"
+    postgres = os.getenv("TEST_DATABASE_URL")
+    if not postgres:
+        return f"sqlite:///{tmp_path / 'test.db'}"
+    engine = make_engine(postgres)
+    SQLModel.metadata.drop_all(engine)  # start every test from an empty database
+    engine.dispose()
+    return postgres
 
 
 @pytest.fixture

@@ -1,8 +1,8 @@
 """Database connection.
 
-The SQLite file location comes from the DATABASE_URL setting, so tests and Docker can
-point it somewhere else. Tables are created on startup, so a fresh checkout needs no
-manual database step.
+DATABASE_URL picks the database: a SQLite file by default (local runs, tests, Docker), or
+PostgreSQL when deployed (a free Neon database), so data survives restarts. Tables are
+created on startup, so a fresh database needs no manual step.
 """
 
 import os
@@ -16,7 +16,20 @@ DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "app.db"
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DEFAULT_DB_PATH}")
 
 
+def normalize_url(url: str) -> str:
+    """Use the psycopg 3 driver for PostgreSQL URLs as hosting sites hand them out."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url.removeprefix(prefix)
+    return url
+
+
 def make_engine(url: str):
+    url = normalize_url(url)
+    if not url.startswith("sqlite"):
+        # pre_ping: a hosted database closes idle connections; test each one before use.
+        return create_engine(url, pool_pre_ping=True, pool_recycle=300)
+
     if url.startswith("sqlite:///"):
         Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
     # check_same_thread=False: FastAPI may serve one request on several threads.

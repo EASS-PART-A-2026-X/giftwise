@@ -14,7 +14,7 @@ EASS course product (Class X, HIT, 2026–2027). It grows in three stages:
 ## Architecture
 
 ```
-browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (FastAPI + Pydantic) ──▶ SQLite file
+browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (FastAPI + Pydantic) ──▶ SQLite file (local) / PostgreSQL (deployed)
 ```
 
 - `backend/app/models.py`: data models and validation rules (Pydantic / SQLModel)
@@ -51,7 +51,7 @@ variable before starting the service.
 
 | Service | Variable | Default | Meaning |
 | --- | --- | --- | --- |
-| backend | `DATABASE_URL` | `sqlite:///./data/app.db` | SQLite file location (relative to `backend/`) |
+| backend | `DATABASE_URL` | `sqlite:///./data/app.db` | SQLite file location (relative to `backend/`), or a `postgresql://…` URL |
 | backend + frontend | `API_TOKEN` | empty (not checked) | shared secret: the backend only answers a frontend that sends it; must be the same in both |
 | frontend | `LOCAL_USER` | `local` | the user id when sign-in is off (local runs) |
 | frontend | `BACKEND_URL` | `http://localhost:8000` | where the frontend finds the backend |
@@ -121,14 +121,15 @@ Error states, to check by hand:
 - API: <https://giftwise-api-sd3e.onrender.com/docs> (Render, free instance)
 
 Both deploy automatically on every push to `main`. The free backend sleeps after 15 minutes
-without visits, so the first page load after a break can take up to a minute. Its SQLite file
-is not kept between deploys, so treat the live data as a demo.
+without visits, so the first page load after a break can take up to a minute. The data lives in
+a free PostgreSQL database on [Neon](https://neon.tech), so it survives sleeps and deploys.
 
 How it is set up:
 
 | Service | Platform | Settings |
 | --- | --- | --- |
-| backend | Render web service | Docker, root directory `backend`, env `PORT=8000` and `API_TOKEN`, health check `/health` |
+| backend | Render web service | Docker, root directory `backend`, env `PORT=8000`, `API_TOKEN` and `DATABASE_URL` (the Neon connection string), health check `/health` |
+| database | Neon (free) | one PostgreSQL database; the backend creates the tables on startup |
 | frontend | Streamlit Community Cloud | main file `frontend/streamlit_app.py`, Python 3.14, secrets `BACKEND_URL`, `API_TOKEN`, `POSTHOG_API_KEY` and `[auth]` (see Sign-in) |
 
 Streamlit Cloud runs the app from the repository root, so it reads `.streamlit/config.toml` there;
@@ -234,8 +235,9 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `104 passed`, `All checks passed!` and `... files already formatted`. Each test uses its
-own temporary SQLite file and needs no running server. `tests/test_persistence.py` checks that
+Expected: `107 passed`, `All checks passed!` and `... files already formatted`. Each test uses its
+own temporary SQLite file and needs no running server. To run the same tests on PostgreSQL, set
+`TEST_DATABASE_URL` to an empty database (every test drops the tables first). `tests/test_persistence.py` checks that
 data survives a restart; `tests/test_birthdays.py` pins "today" to a fixed date so results never
 drift.
 

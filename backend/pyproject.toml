@@ -5,6 +5,7 @@ description = "GiftWise backend: people, gifts and upcoming birthdays"
 requires-python = ">=3.14"
 dependencies = [
     "fastapi[standard]>=0.162.0",
+    "psycopg[binary]>=3.2",
     "sqlmodel>=0.0.48",
 ]
 
