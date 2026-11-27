@@ -1,6 +1,9 @@
 [browser]
 gatherUsageStats = false  # Streamlit collects usage stats unless you opt out
 
+[client]
+toolbarMode = "minimal"  # hide Deploy and the developer menu: it is a product, not a dev tool
+
 [server]
 headless = true
 address = "localhost"  # only this machine; the Compose container overrides it in EX3

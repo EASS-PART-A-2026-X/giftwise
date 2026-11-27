@@ -79,6 +79,16 @@ def test_dashboard_shows_counts_and_upcoming_birthday(backend):
     assert [m.value for m in at.metric] == ["1", "1", "1"]  # people, birthdays, to buy
     texts = [md.value for md in at.markdown]
     assert any("Noa" in t and "turns **28**" in t and "in 4 days" in t for t in texts)
+    assert ":gray-badge[💡 idea] Yoga mat" in texts  # the gift, with its status badge
+
+
+def test_next_birthday_card_shows_first_upcoming_and_escapes_html(backend):
+    sneaky = {**NOA, "name": "<b>Noa</b>"}
+    upcoming = [{"person": sneaky, "next_birthday": "2026-12-01", "days_until": 4, "turning": 28}]
+    at = start_app(backend, [sneaky], upcoming)
+    card = next(h.proto.body for h in at.get("html") if "NEXT BIRTHDAY" in h.proto.body)
+    assert "&lt;b&gt;Noa&lt;/b&gt;" in card and "<b>Noa</b>" not in card
+    assert "4 days" in card and "turns 28" in card
 
 
 def test_intro_plays_once_per_visit(backend):

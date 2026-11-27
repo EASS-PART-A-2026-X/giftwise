@@ -20,7 +20,9 @@ def imported_modules(path: Path) -> set[str]:
 def test_page_only_uses_the_api_module():
     assert imported_modules(ROOT / "streamlit_app.py") <= {
         "api",
+        "background",
         "datetime",
+        "html",
         "intro",
         "streamlit",
         "string",
@@ -29,6 +31,10 @@ def test_page_only_uses_the_api_module():
 
 def test_intro_does_no_io_but_reading_its_own_files():
     assert imported_modules(ROOT / "intro.py") <= {"base64", "pathlib", "streamlit"}
+
+
+def test_background_does_no_io():
+    assert imported_modules(ROOT / "background.py") <= {"base64", "random", "streamlit"}
 
 
 def test_only_api_imports_httpx():
