@@ -1,6 +1,7 @@
 """AppTest runs streamlit_app.py in-process; respx fakes every backend call."""
 
 import json
+from datetime import date
 
 import httpx
 import pytest
@@ -10,6 +11,7 @@ from streamlit.testing.v1 import AppTest
 from api import BACKEND_URL as BASE  # the URL api.py really calls
 
 APP = "../streamlit_app.py"  # resolved relative to THIS test file
+THIS_YEAR = date.today().year
 
 NOA = {
     "id": 1,
@@ -33,6 +35,8 @@ YOGA_MAT = {
     "source": "manual",
     "url": None,
     "reaction": None,
+    "created_at": f"{THIS_YEAR}-01-10T10:00:00",
+    "updated_at": f"{THIS_YEAR}-01-10T10:00:00",
 }
 
 
@@ -55,22 +59,29 @@ def start_app(backend, people=(), upcoming=(), gifts=None) -> AppTest:
     return AppTest.from_file(APP, default_timeout=30).run()
 
 
-# ---------- states of the page ----------
+def visit(at: AppTest, page: str, person: int | None = None) -> AppTest:
+    """Go to a page the way the app's own buttons do."""
+    at.session_state["goto"] = page
+    at.session_state["open_person"] = person
+    return at.run()
 
 
-def test_empty_state(backend):
-    at = start_app(backend)
-    assert not at.exception
-    assert "No people yet" in at.info[0].value
+def navigate(at: AppTest, page: str) -> AppTest:
+    """Click a page in the navigation bar, like a user."""
+    return at.get("button_group")[0].set_value(page).run()
 
 
-def test_backend_down_shows_next_step_not_traceback(backend):
-    backend.get("/people").mock(side_effect=httpx.ConnectError("refused"))
-    at = AppTest.from_file(APP, default_timeout=30).run()
-    assert not at.exception
-    assert "Cannot reach the backend" in at.error[0].value
-    assert "reload the page" in at.error[0].value
-    assert len(at.tabs) == 0  # st.stop(): the rest of the page is not drawn
+def has_button(at: AppTest, key: str) -> bool:
+    return any(b.key == key for b in at.button)
+
+
+def toasts(at: AppTest) -> list[str]:
+    return [t.value for t in at.toast]
+
+
+def undo_message(at: AppTest) -> str:
+    text = " ".join(m.value for m in at.markdown if m.value.startswith("✓"))
+    return text.replace("\\", "")  # markdown escapes
 
 
 def intro_shown(at: AppTest) -> bool:
@@ -81,14 +92,53 @@ def html_blocks(at: AppTest) -> str:
     return "\n".join(h.proto.body for h in at.get("html"))
 
 
+# ---------- states of the page ----------
+
+
+def test_empty_state_offers_first_person_and_samples(backend):
+    at = start_app(backend)
+    assert not at.exception
+    page = html_blocks(at)
+    assert "Who's celebrating next?" in page
+    assert at.button(key="add-first").label == "+ Add your first person"
+    assert at.button(key="sample").label == "or try it with sample people"
+    assert "Get started" in page  # the checklist, until every step is done
+
+
+def test_backend_down_shows_next_step_not_traceback(backend):
+    backend.get("/people").mock(side_effect=httpx.ConnectError("refused"))
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert not at.exception
+    assert "Cannot reach the backend" in at.error[0].value
+    assert "reload the page" in at.error[0].value
+    assert not has_button(at, "add-first")  # st.stop(): the rest of the page is not drawn
+
+
+def test_navigation_has_five_pages(backend):
+    at = start_app(backend)
+    nav = at.get("button_group")[0]
+    assert nav.proto.options and len(nav.proto.options) == 5
+    for page in ["people", "calendar", "ideas", "add", "home"]:
+        navigate(at, page)
+        assert not at.exception
+        assert at.session_state["page"] == page
+
+
 def test_dashboard_tiles_and_next_birthday(backend):
     upcoming = [{"person": NOA, "next_birthday": "2026-12-01", "days_until": 4, "turning": 28}]
-    at = start_app(backend, [NOA], upcoming, {1: [YOGA_MAT]})
+    bought = {**YOGA_MAT, "status": "purchased"}
+    at = start_app(backend, [NOA], upcoming, {1: [bought]})
     page = html_blocks(at)
-    for number, label in [(1, "People"), (1, "Birthdays in 30 days"), (1, "Gifts still to buy")]:
+    for number, label in [
+        ("1", "People"),
+        ("1", "Birthdays in 30 days"),
+        ("₪150", f"Spent in {THIS_YEAR}"),
+    ]:
         assert f'<div class="gw-n">{number}</div><div class="gw-l">{label}</div>' in page
-    assert "NEXT BIRTHDAY" in page and "Noa" in page and "4 days" in page
-    assert "💡 idea: Yoga mat" in page  # the gift idea sits inside the big card
+    assert "NEXT BIRTHDAY" in page and "Noa" in page and ">4 days<" in page
+    assert "Bought: Yoga mat" in page  # the gift sits inside the big card
+    assert "Budget: ₪150 of ₪200" in page
+    assert "Get started" not in page  # birthday + gift: the checklist is done
     assert not [h for h in at.subheader if h.value == "Later this month"]  # nobody after Noa
 
 
@@ -110,9 +160,11 @@ def test_user_text_in_cards_is_escaped(backend):
     gift = {**YOGA_MAT, "title": "<img src=x>"}
     upcoming = [{"person": sneaky, "next_birthday": "2026-12-01", "days_until": 4, "turning": 28}]
     at = start_app(backend, [sneaky], upcoming, {1: [gift]})
-    page = html_blocks(at)
-    assert "&lt;b&gt;Noa&lt;/b&gt;" in page and "<b>Noa</b>" not in page
-    assert "&lt;img src=x&gt;" in page and "<img src=x>" not in page
+    for page in ["home", "people", "calendar"]:
+        visit(at, page)
+        html = html_blocks(at)
+        assert "<b>Noa</b>" not in html and "<img src=x>" not in html
+    assert "&lt;b&gt;Noa&lt;/b&gt;" in html
 
 
 def test_intro_plays_once_per_visit(backend):
@@ -122,13 +174,44 @@ def test_intro_plays_once_per_visit(backend):
     assert not intro_shown(at)
 
 
+def test_ideas_page_says_coming_soon(backend):
+    at = visit(start_app(backend), "ideas")
+    page = html_blocks(at)
+    assert "Gift ideas by AI: coming soon" in page and "Coming soon" in page
+
+
+# ---------- sample data ----------
+
+
+def test_sample_people_are_added_and_can_be_undone(backend):
+    ids = iter(range(10, 20))
+    post = backend.post("/people").mock(
+        side_effect=lambda r: httpx.Response(201, json={**NOA, "id": next(ids)})
+    )
+    gift_posts = backend.post(url__regex=r"/people/\d+/gifts").mock(
+        return_value=httpx.Response(201, json=YOGA_MAT)
+    )
+    deletes = backend.delete(url__regex=r"/people/\d+").mock(return_value=httpx.Response(204))
+    at = start_app(backend)
+    at.button(key="sample").click().run()
+    assert not at.exception
+    names = [json.loads(c.request.content)["name"] for c in post.calls]
+    assert names == ["Noa", "Avi", "Maya"]
+    assert gift_posts.call_count == 4
+    assert "Added 3 sample people" in undo_message(at)
+
+    at.button(key="undo").click().run()
+    assert [c.request.url.path for c in deletes.calls] == ["/people/10", "/people/11", "/people/12"]
+    assert "Undone." in toasts(at)
+
+
 # ---------- people ----------
 
 
 def test_add_person_sends_exact_json(backend):
     created = {**NOA, "birthday": None, "default_budget": None}
     post = backend.post("/people").mock(return_value=httpx.Response(201, json=created))
-    at = start_app(backend)
+    at = visit(start_app(backend), "add")
     at.text_input(key="add-name").input("Noa")
     at.text_input(key="add-interests").input("yoga, coffee , ")
     at.button(key="add-submit").click().run()
@@ -141,12 +224,20 @@ def test_add_person_sends_exact_json(backend):
         "default_budget": None,
         "notes": None,
     }
-    assert at.success[0].value == "Added Noa."
+    assert "Added Noa." in toasts(at)
+    assert at.session_state["page"] == "home"  # back to the dashboard
+
+
+def test_round_plus_button_opens_add_page(backend):
+    at = start_app(backend)
+    at.button(key="fab").click().run()
+    assert at.session_state["page"] == "add"
+    assert at.text_input(key="add-name")
 
 
 def test_blank_name_is_not_sent(backend):
     post = backend.post("/people").mock(return_value=httpx.Response(201, json=NOA))
-    at = start_app(backend)
+    at = visit(start_app(backend), "add")
     at.text_input(key="add-name").input("   ")
     at.button(key="add-submit").click().run()
     assert not post.called
@@ -157,42 +248,94 @@ def test_validation_errors_are_shown_in_words(backend):
     msg = "each item must be 1-40 characters"
     detail = [{"loc": ["body", "interests"], "msg": f"Value error, {msg}"}]
     backend.post("/people").mock(return_value=httpx.Response(422, json={"detail": detail}))
-    at = start_app(backend)
+    at = visit(start_app(backend), "add")
     at.text_input(key="add-name").input("Noa")
     at.button(key="add-submit").click().run()
     assert not at.exception
     assert at.error[0].value == f"Please fix: interests: {msg}"
+    assert at.session_state["page"] == "add"  # stays, so the user can fix it
 
 
 def test_lost_reply_after_a_write_says_outcome_unknown(backend):
     backend.post("/people").mock(side_effect=httpx.ReadTimeout("no reply"))
-    at = start_app(backend)
+    at = visit(start_app(backend), "add")
     at.text_input(key="add-name").input("Noa")
     at.button(key="add-submit").click().run()
     assert not at.exception
     assert "may have been saved" in at.error[0].value  # not "cannot reach"
 
 
-def test_edit_and_delete_person(backend):
+def test_people_list_search_and_open(backend):
+    avi = {**NOA, "id": 2, "name": "Avi"}
+    at = visit(start_app(backend, [NOA, avi]), "people")
+    assert has_button(at, "open-1") and has_button(at, "open-2")
+    at.text_input(key="search").input("av").run()
+    assert not has_button(at, "open-1") and has_button(at, "open-2")
+    at.text_input(key="search").input("zz").run()
+    assert "Nobody matches that name." in [c.value for c in at.caption]
+
+    at.text_input(key="search").input("").run()
+    at.button(key="open-1").click().run()
+    assert at.session_state["open_person"] == 1
+    assert [h.value for h in at.subheader] == ["Noa"]
+    at.button(key="back").click().run()
+    assert at.session_state["open_person"] is None
+
+
+def test_person_page_shares_and_exports(backend):
+    at = visit(start_app(backend, [NOA], gifts={1: [YOGA_MAT]}), "people", 1)
+    share = at.get("link_button")[0]
+    assert "wa.me" in share.proto.url and "Yoga%20mat" in share.proto.url
+    assert at.get("download_button")  # this birthday as a calendar file
+
+
+def test_edit_person_then_undo(backend):
     patch = backend.patch("/people/1").mock(
         return_value=httpx.Response(200, json={**NOA, "default_budget": 300})
     )
-    delete = backend.delete("/people/1").mock(return_value=httpx.Response(204))
-    at = start_app(backend, [NOA])
+    at = visit(start_app(backend, [NOA]), "people", 1)
     at.number_input(key="edit-1-budget").set_value(300)
     at.button(key="save-1").click().run()
     assert json.loads(patch.calls.last.request.content)["default_budget"] == 300
-    assert at.success[0].value == "Saved Noa."
+    assert "Saved Noa." in undo_message(at)
+
+    at.button(key="undo").click().run()
+    assert json.loads(patch.calls.last.request.content)["default_budget"] == 200  # as before
+    assert "Undone." in toasts(at)
+
+
+def test_delete_person_then_undo_brings_back_their_gifts(backend):
+    delete = backend.delete("/people/1").mock(return_value=httpx.Response(204))
+    recreate = backend.post("/people").mock(return_value=httpx.Response(201, json={**NOA, "id": 5}))
+    gift_back = backend.post("/people/5/gifts").mock(
+        return_value=httpx.Response(201, json=YOGA_MAT)
+    )
+    at = visit(start_app(backend, [NOA], gifts={1: [YOGA_MAT]}), "people", 1)
     at.button(key="delete-1").click().run()
     assert delete.called
-    assert at.success[0].value == "Deleted Noa and their gifts."
+    assert "Deleted Noa and their gifts." in undo_message(at)
+    assert at.session_state["open_person"] is None  # back to the list
+
+    at.button(key="undo").click().run()
+    assert json.loads(recreate.calls.last.request.content)["name"] == "Noa"
+    assert json.loads(gift_back.calls.last.request.content)["title"] == "Yoga mat"
+
+
+def test_undo_offer_goes_away_when_leaving_the_page(backend):
+    backend.patch("/people/1").mock(return_value=httpx.Response(200, json=NOA))
+    at = visit(start_app(backend, [NOA]), "people", 1)
+    at.button(key="save-1").click().run()
+    assert at.button(key="undo")
+    navigate(at, "calendar")
+    assert at.session_state["page"] == "calendar"
+    assert not has_button(at, "undo")
 
 
 def test_deleted_meanwhile_shows_404_in_words(backend):
     backend.patch("/people/1").mock(
         return_value=httpx.Response(404, json={"detail": "Person not found"})
     )
-    at = start_app(backend, [NOA])
+    at = visit(start_app(backend, [NOA]), "people", 1)
     at.button(key="save-1").click().run()
     assert "Person not found" in at.error[0].value
     assert "Reload the page" in at.error[0].value
@@ -203,7 +346,7 @@ def test_deleted_meanwhile_shows_404_in_words(backend):
 
 def test_add_gift_sends_exact_json(backend):
     post = backend.post("/people/1/gifts").mock(return_value=httpx.Response(201, json=YOGA_MAT))
-    at = start_app(backend, [NOA])
+    at = visit(start_app(backend, [NOA]), "people", 1)
     at.text_input(key="add-gift-1-title").input("Yoga mat")
     at.number_input(key="add-gift-1-price").set_value(150)
     at.button(key="add-gift-submit-1").click().run()
@@ -213,12 +356,12 @@ def test_add_gift_sends_exact_json(backend):
         "status": "idea",
         "reaction": None,
     }
-    assert at.success[0].value == "Added Yoga mat for Noa."
+    assert "Added Yoga mat for Noa." in toasts(at)
 
 
 def test_reaction_is_sent_only_for_a_given_gift(backend):
     patch = backend.patch("/gifts/7").mock(return_value=httpx.Response(200, json=YOGA_MAT))
-    at = start_app(backend, [NOA], gifts={1: [YOGA_MAT]})
+    at = visit(start_app(backend, [NOA], gifts={1: [YOGA_MAT]}), "people", 1)
     at.selectbox(key="gift-7-reaction").set_value("loved")  # status is still "idea"
     at.button(key="save-gift-7").click().run()
     assert json.loads(patch.calls.last.request.content)["reaction"] is None
@@ -228,6 +371,43 @@ def test_reaction_is_sent_only_for_a_given_gift(backend):
     at.button(key="save-gift-7").click().run()
     body = json.loads(patch.calls.last.request.content)
     assert (body["status"], body["reaction"]) == ("given", "loved")
+    assert at.get("balloons")  # a gift given is worth celebrating
+
+
+def test_gift_change_can_be_undone(backend):
+    patch = backend.patch("/gifts/7").mock(return_value=httpx.Response(200, json=YOGA_MAT))
+    at = visit(start_app(backend, [NOA], gifts={1: [YOGA_MAT]}), "people", 1)
+    at.selectbox(key="gift-7-status").set_value("purchased")
+    at.button(key="save-gift-7").click().run()
+    assert '"Yoga mat" (Bought)' in undo_message(at)
+    at.button(key="undo").click().run()
+    assert json.loads(patch.calls.last.request.content)["status"] == "idea"
+
+
+def test_deleted_gift_can_be_undone(backend):
+    backend.delete("/gifts/7").mock(return_value=httpx.Response(204))
+    back = backend.post("/people/1/gifts").mock(return_value=httpx.Response(201, json=YOGA_MAT))
+    at = visit(start_app(backend, [NOA], gifts={1: [YOGA_MAT]}), "people", 1)
+    at.button(key="delete-gift-7").click().run()
+    at.button(key="undo").click().run()
+    assert json.loads(back.calls.last.request.content)["title"] == "Yoga mat"
+
+
+# ---------- calendar ----------
+
+
+def test_calendar_shows_the_year_and_offers_reminders(backend):
+    given = {**YOGA_MAT, "status": "given", "reaction": "loved"}
+    at = visit(start_app(backend, [NOA], gifts={1: [given]}), "calendar")
+    page = html_blocks(at)
+    assert "Noa" in page and "Dec" in page
+    assert f"YOUR {THIS_YEAR} IN GIFTS" in page and "loved" in page
+    assert at.get("download_button")
+
+
+def test_calendar_without_birthdays_says_how_to_fill_it(backend):
+    at = visit(start_app(backend, [{**NOA, "birthday": None}]), "calendar")
+    assert "No birthdays yet" in at.info[0].value
 
 
 # ---------- analytics ----------
@@ -247,7 +427,7 @@ def events(monkeypatch):
 
 def test_analytics_events_have_no_personal_data(backend, events):
     backend.post("/people").mock(return_value=httpx.Response(201, json=NOA))
-    at = start_app(backend)
+    at = visit(start_app(backend), "add")
     at.text_input(key="add-name").input("Noa")
     at.button(key="add-submit").click().run()
     names = [e for e, _ in events]
@@ -260,7 +440,7 @@ def test_analytics_events_have_no_personal_data(backend, events):
 def test_errors_are_tracked_by_kind(backend, events):
     detail = [{"loc": ["body", "name"], "msg": "too long"}]
     backend.post("/people").mock(return_value=httpx.Response(422, json={"detail": detail}))
-    at = start_app(backend)
+    at = visit(start_app(backend), "add")
     at.text_input(key="add-name").input("Noa")
     at.button(key="add-submit").click().run()
     assert ("error_shown", {"kind": "BackendError", "status": 422}) in events
@@ -304,7 +484,7 @@ def test_sign_in_screen_when_login_is_on_and_nobody_signed_in(backend):
     at.run()
     assert not at.exception
     assert at.button(key="sign-in").label == "Sign in with Google"
-    assert len(at.tabs) == 0  # nothing of anyone's data
+    assert not at.get("button_group")  # no navigation, nothing of anyone's data
     assert not people.called  # and no backend call at all
 
 

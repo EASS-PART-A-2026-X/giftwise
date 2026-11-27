@@ -23,10 +23,13 @@ def test_page_only_uses_the_api_module():
         "api",
         "auth",
         "background",
+        "calendar_ics",
         "cards",
         "datetime",
         "html",
+        "insights",
         "intro",
+        "sample",
         "streamlit",
         "string",
         "style",
@@ -46,7 +49,19 @@ def test_style_is_only_css():
 
 
 def test_cards_only_build_html():
-    assert imported_modules(ROOT / "cards.py") <= {"api", "datetime", "html"}
+    assert imported_modules(ROOT / "cards.py") <= {
+        "api",
+        "calendar",
+        "datetime",
+        "html",
+        "insights",
+    }
+
+
+def test_helpers_are_pure():
+    assert imported_modules(ROOT / "insights.py") <= {"api", "datetime", "urllib"}
+    assert imported_modules(ROOT / "calendar_ics.py") <= {"datetime"}
+    assert imported_modules(ROOT / "sample.py") <= {"datetime"}
 
 
 def test_only_analytics_imports_posthog():

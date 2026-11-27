@@ -1,6 +1,8 @@
-"""GiftWise in the browser: a dashboard, people and their gifts.
+"""GiftWise in the browser: a dashboard, people and their gifts, a calendar.
 
 Every backend call goes through api.py; this file never touches HTTP or the database.
+Pages: Home, People (a list, then one person's page), Calendar, Ideas (coming soon),
+and Add a person. Reversible changes offer Undo; plain successes show a short toast.
 """
 
 import string
@@ -12,26 +14,46 @@ import analytics
 import api
 import auth
 import background
+import calendar_ics
 import cards
+import insights
 import intro
+import sample
 import style
 
 st.set_page_config(page_title="GiftWise", page_icon="🎁", layout="centered")
 
 RELATIONS = ["family", "partner", "friend", "colleague", "other"]
-OCCASIONS = ["birthday", "anniversary", "holiday", "wedding", "other"]
 STATUSES = ["idea", "planned", "purchased", "given"]
 REACTIONS = [None, "loved", "liked", "meh"]
-TO_BUY = {"idea", "planned"}
 UPCOMING_DAYS = 30
-
-# A coloured badge per gift status (Streamlit's :color-badge[...] Markdown).
-STATUS_BADGE = {
-    "idea": ":gray-badge[💡 idea]",
-    "planned": ":orange-badge[📝 planned]",
-    "purchased": ":green-badge[🛍️ purchased]",
-    "given": ":violet-badge[🎁 given]",
+PAGES = {
+    "home": "Home",
+    "people": "People",
+    "calendar": "Calendar",
+    "ideas": "Ideas",
+    "add": "Add a person",
 }
+PERSON_FIELDS = [
+    "name",
+    "relationship",
+    "birthday",
+    "interests",
+    "dislikes",
+    "default_budget",
+    "notes",
+]
+GIFT_FIELDS = [
+    "title",
+    "description",
+    "occasion",
+    "occasion_date",
+    "price",
+    "status",
+    "source",
+    "url",
+    "reaction",
+]
 
 # Every ASCII punctuation mark, prefixed with a backslash.
 MARKDOWN_ESCAPES = str.maketrans({c: "\\" + c for c in string.punctuation})
@@ -40,11 +62,6 @@ MARKDOWN_ESCAPES = str.maketrans({c: "\\" + c for c in string.punctuation})
 def plain(text: str) -> str:
     """Escape Markdown so user text is shown, not interpreted."""
     return text.translate(MARKDOWN_ESCAPES)
-
-
-def gift_line(gift: api.Gift) -> str:
-    """One gift as Markdown: its status badge, then its title."""
-    return f"{STATUS_BADGE[gift['status']]} {plain(gift['title'])}"
 
 
 def track(event: str, **properties) -> None:
@@ -58,19 +75,67 @@ def show_error(exc: api.BackendError) -> None:
     track("error_shown", kind=type(exc).__name__, status=exc.status)
 
 
-def notify(message: str) -> None:
-    """Remember a success message, then rerun so every list shows fresh data."""
-    st.session_state["notice"] = message
+# ---------- moving between pages ----------
+
+
+def go(page: str, person: int | None = None) -> None:
+    """Switch page on the next run (safe from anywhere, also after the nav is drawn)."""
+    st.session_state["goto"] = page
+    st.session_state["open_person"] = person
+    if st.session_state.get("feedback_seen"):  # an Undo offer belongs to the page it came from
+        st.session_state.pop("feedback", None)
+
+
+def keep_a_page_selected() -> None:
+    """Clicking the selected page again would leave none selected: stay where we are."""
+    if st.session_state.get("page") is None:
+        st.session_state["page"] = st.session_state.get("page_before", "home")
+    st.session_state["page_before"] = st.session_state["page"]
+    st.session_state["open_person"] = None
+    st.session_state.pop("feedback", None)  # an Undo offer belongs to the page it came from
+
+
+# ---------- feedback after a change ----------
+
+
+def done(message: str, undo: tuple | None = None, celebrate: bool = False) -> None:
+    """Show what happened on the next run (with Undo if it can be reversed), then rerun."""
+    st.session_state["feedback"] = {"message": message, "undo": undo}
+    st.session_state["feedback_seen"] = False
+    if celebrate:
+        st.session_state["celebrate"] = True
     st.rerun()
+
+
+def run_undo(uid: str, undo: tuple) -> None:
+    """Put things back as they were before the last change."""
+    kind, data = undo
+    if kind == "update_gift":
+        api.update_gift(uid, data["id"], data["before"])
+    elif kind == "delete_gift":
+        api.create_gift(uid, data["person_id"], data["gift"])
+    elif kind == "update_person":
+        api.update_person(uid, data["id"], data["before"])
+    elif kind == "delete_person":
+        created = api.create_person(uid, data["person"])
+        for gift in data["gifts"]:
+            api.create_gift(uid, created["id"], gift)
+    elif kind == "delete_ids":  # undo sample data
+        for pid in data:
+            api.delete_person(uid, pid)
+    track("undone", kind=kind)
+
+
+def body_of(record: dict, fields: list[str]) -> dict:
+    return {f: record.get(f) for f in fields if f in record}
+
+
+# ---------- small helpers for the forms ----------
 
 
 def tags(text: str) -> list[str]:
     """'yoga, coffee , ' -> ['yoga', 'coffee']"""
     return [part.strip() for part in text.split(",") if part.strip()]
-
-
-def when(days: int) -> str:
-    return {0: "today 🎉", 1: "tomorrow"}.get(days, f"in {days} days")
 
 
 def person_fields(key: str, person: api.Person | None = None) -> dict:
@@ -147,14 +212,15 @@ def gift_fields(key: str, gift: api.Gift | None = None) -> dict:
         "Status",
         STATUSES,
         index=STATUSES.index(g.get("status", "idea")),
+        format_func=lambda s: f"{cards.STATUS_ICON[s]} {insights.STATUS_LABEL[s]}",
         key=f"{key}-status",
     )
     reaction = reaction_col.selectbox(
-        "Reaction",
+        "Their reaction",
         REACTIONS,
         index=REACTIONS.index(g.get("reaction")),
-        format_func=lambda r: "—" if r is None else r,
-        help="Only for a gift that was given.",
+        format_func=lambda r: "—" if r is None else insights.REACTION_LABEL[r],
+        help="Only for a gift you already gave.",
         key=f"{key}-reaction",
     )
     return {
@@ -163,6 +229,17 @@ def gift_fields(key: str, gift: api.Gift | None = None) -> dict:
         "status": status,
         "reaction": reaction if status == "given" else None,
     }
+
+
+def add_sample_data(uid: str) -> None:
+    created = []
+    for person, gifts in sample.sample_people(date.today()):
+        new = api.create_person(uid, person)
+        created.append(new["id"])
+        for gift in gifts:
+            api.create_gift(uid, new["id"], gift)
+    track("sample_data_added")
+    done("Added 3 sample people. Have a look around!", undo=("delete_ids", created))
 
 
 # ---------- intro: once per visit ----------
@@ -214,10 +291,34 @@ if auth.login_enabled() and not st.session_state.get("signed_in_tracked"):
     st.session_state["signed_in_tracked"] = True
     track("signed_in")
 
-# ---------- load everything the page shows ----------
+# ---------- feedback from the last change ----------
 
-if notice := st.session_state.pop("notice", None):
-    st.success(notice)
+if st.session_state.pop("celebrate", False):
+    st.balloons()
+
+feedback = st.session_state.get("feedback")
+if feedback:
+    st.session_state["feedback_seen"] = True
+if feedback and feedback["undo"]:
+    with st.container(key="undo-bar"):
+        msg, undo_col, close_col = st.columns([6, 2, 1], vertical_alignment="center")
+        msg.markdown(f"✓ {plain(feedback['message'])}")
+        if undo_col.button("Undo", key="undo", width="stretch"):
+            st.session_state.pop("feedback")
+            try:
+                run_undo(uid, feedback["undo"])
+            except api.BackendError as exc:
+                show_error(exc)
+            else:
+                done("Undone.")
+        if close_col.button("✕", key="undo-close", help="Dismiss"):
+            st.session_state.pop("feedback")
+            st.rerun()
+elif feedback:
+    st.toast(feedback["message"], icon="✅")
+    st.session_state.pop("feedback")
+
+# ---------- load everything the page shows ----------
 
 try:
     with st.spinner("Loading your people and gifts..."):
@@ -228,11 +329,15 @@ except api.BackendError as exc:
     show_error(exc)
     st.stop()  # nothing else on this page works without the backend
 
+today = date.today()
+all_gifts = [g for gs in gifts.values() for g in gs]
+days_until = {item["person"]["id"]: item["days_until"] for item in upcoming}
+
 st.html(
-    '<div style="text-align:center;margin:0 0 4px">'
+    '<div class="gw-header">'
     '<div style="font:700 46px/1.1 Georgia,serif;letter-spacing:.5px">'
     '<span style="color:#c8102e">Gift</span><span style="color:#d4a017">Wise</span> 🎄</div>'
-    f'<div style="color:#5b6b60;margin-top:4px">{intro.SLOGAN}</div></div>'
+    f'<div class="gw-slogan">{intro.SLOGAN}</div></div>'
 )
 
 if auth.login_enabled():
@@ -240,144 +345,301 @@ if auth.login_enabled():
     hello.caption(f"Signed in as {plain(user['name'])}")
     out.button("Sign out", key="sign-out", width="stretch", on_click=auth.sign_out)
 
-home, people_tab, add = st.tabs(["Home", "People", "Add a person"], key="tab")
+# Navigation: a row of icons on a computer, a bar at the bottom on a phone (style.py).
+if "goto" in st.session_state:
+    st.session_state["page"] = st.session_state.pop("goto")
+st.session_state.setdefault("page", "home")
+page = (
+    st.segmented_control(
+        "Page",
+        list(PAGES),
+        format_func=PAGES.get,
+        key="page",
+        on_change=keep_a_page_selected,
+        label_visibility="collapsed",
+    )
+    or "home"
+)
+# The round "+" button: shown only on phones, bottom right, where the thumb is.
+st.button("+", key="fab", help="Add a person", on_click=go, args=("add",))
 
-# ---------- Home: the dashboard ----------
+# ---------- Home ----------
 
-with home:
-    to_buy = sum(1 for gs in gifts.values() for g in gs if g["status"] in TO_BUY)
-    st.html(cards.tiles_html(len(people), len(upcoming), to_buy, UPCOMING_DAYS))
+if page == "home":
+    steps = insights.checklist(auth.login_enabled(), people, all_gifts)
+    if not all(ok for _, ok in steps):
+        st.html(cards.checklist_html(steps))
 
     if not people:
-        st.info("No people yet. Add the first one in the 'Add a person' tab.")
-    elif not upcoming:
-        st.info(
-            f"No birthdays in the next {UPCOMING_DAYS} days. "
-            "Add birthdays to people in the 'People' tab."
+        st.html(cards.empty_state_html())
+        st.button(
+            "+ Add your first person",
+            key="add-first",
+            type="primary",
+            width="stretch",
+            on_click=go,
+            args=("add",),
         )
+        if st.button(
+            "or try it with sample people", key="sample", type="tertiary", width="stretch"
+        ):
+            try:
+                add_sample_data(uid)
+            except api.BackendError as exc:
+                show_error(exc)
     else:
-        first, *later = upcoming
-        st.html(cards.next_up_html(first, gifts.get(first["person"]["id"], [])))
-        if later:
-            st.subheader("Later this month")
-            st.html(
-                "".join(cards.later_row_html(i, gifts.get(i["person"]["id"], [])) for i in later)
+        spent = insights.spent_in(all_gifts, today.year)
+        st.html(cards.tiles_html(len(people), len(upcoming), spent, UPCOMING_DAYS, today.year))
+        if not upcoming:
+            st.info(
+                f"No birthdays in the next {UPCOMING_DAYS} days. The Calendar shows the whole year."
+            )
+        else:
+            first, *later = upcoming
+            first_id = first["person"]["id"]
+            st.html(cards.next_up_html(first, gifts.get(first_id, []), today.year))
+            cal_col, open_col = st.columns(2)
+            cal_col.download_button(
+                "📅 Add to my calendar",
+                calendar_ics.calendar_file([first["person"]]),
+                file_name=f"{first['person']['name']}-birthday.ics",
+                mime="text/calendar",
+                key="ics-next",
+                width="stretch",
+                on_click="ignore",
+            )
+            open_col.button(
+                f"Open {first['person']['name']} ›",
+                key="open-next",
+                width="stretch",
+                on_click=go,
+                args=("people", first_id),
+            )
+            if later:
+                st.subheader("Later this month", anchor=False)
+                st.html(
+                    "".join(
+                        cards.later_row_html(i, gifts.get(i["person"]["id"], [])) for i in later
+                    )
+                )
+
+# ---------- People: the list, or one person's page ----------
+
+elif page == "people":
+    pid = st.session_state.get("open_person")
+    person = next((p for p in people if p["id"] == pid), None)
+
+    if person is None:
+        if not people:
+            st.html(cards.empty_state_html())
+            st.button(
+                "+ Add your first person",
+                key="add-first-people",
+                type="primary",
+                width="stretch",
+                on_click=go,
+                args=("add",),
+            )
+        else:
+            query = st.text_input(
+                "Search", placeholder="🔍 Search people", key="search", label_visibility="collapsed"
+            )
+            shown = [p for p in people if query.strip().lower() in p["name"].lower()]
+            shown.sort(key=lambda p: (days_until.get(p["id"], 999), p["name"]))
+            if not shown:
+                st.caption("Nobody matches that name.")
+            for p in shown:
+                with st.container(key=f"pcard-{p['id']}"):
+                    card, open_btn = st.columns([5, 1], vertical_alignment="center")
+                    card.html(
+                        cards.person_card_html(
+                            p, gifts.get(p["id"], []), days_until.get(p["id"]), today.year
+                        )
+                    )
+                    open_btn.button(
+                        "Open ›", key=f"open-{p['id']}", on_click=go, args=("people", p["id"])
+                    )
+    else:
+        their_gifts = gifts.get(pid, [])
+        name = plain(person["name"])
+        st.button("← All people", key="back", type="tertiary", on_click=go, args=("people",))
+        st.subheader(person["name"], anchor=False)
+        facts = cards.person_facts_html(person, their_gifts, today.year)
+        if facts:
+            st.html(facts)
+
+        share_col, cal_col = st.columns(2)
+        share_col.link_button(
+            "💬 Share ideas on WhatsApp",
+            insights.whatsapp_url(insights.share_text(person, their_gifts)),
+            width="stretch",
+            help="Send the list to family, so nobody buys the same gift.",
+        )
+        if person["birthday"]:
+            cal_col.download_button(
+                "📅 Add to my calendar",
+                calendar_ics.calendar_file([person]),
+                file_name=f"{person['name']}-birthday.ics",
+                mime="text/calendar",
+                key=f"ics-{pid}",
+                width="stretch",
+                on_click="ignore",
             )
 
-# ---------- People: edit, delete, and each person's gifts ----------
-
-with people_tab:
-    if not people:
-        st.info("No people yet. Add the first one in the 'Add a person' tab.")
-    for person in people:
-        pid = person["id"]
-        name = plain(person["name"])
-        birthday = person["birthday"]
-        label = f"{name} · {person['relationship']}" + (
-            f" · 🎂 {date.fromisoformat(birthday):%d %b}" if birthday else ""
-        )
-        with st.expander(label):
-            with st.form(f"edit-{pid}"):
-                changes = person_fields(f"edit-{pid}", person)
-                save_col, delete_col = st.columns(2)
-                save = save_col.form_submit_button(
-                    "Save changes", key=f"save-{pid}", width="stretch", type="primary"
+        st.markdown("#### Gifts")
+        if not their_gifts:
+            st.caption("No gifts yet. Add the first idea below.")
+        for gift in their_gifts:
+            gid = gift["id"]
+            with st.form(f"gift-{gid}"):
+                gift_changes = gift_fields(f"gift-{gid}", gift)
+                g_save, g_delete = st.columns(2)
+                save_gift = g_save.form_submit_button(
+                    "Save gift", key=f"save-gift-{gid}", width="stretch", type="primary"
                 )
-                delete = delete_col.form_submit_button(
-                    "Delete person", key=f"delete-{pid}", width="stretch"
+                delete_gift = g_delete.form_submit_button(
+                    "Delete gift", key=f"delete-gift-{gid}", width="stretch"
                 )
-                if save and not changes["name"].strip():
-                    st.warning("Give the person a name before saving.")
-                else:
-                    try:
-                        if save:
-                            api.update_person(uid, pid, changes)
-                            track("person_updated", has_birthday=bool(changes["birthday"]))
-                            notify(f"Saved {plain(changes['name'])}.")
-                        if delete:
-                            api.delete_person(uid, pid)
-                            track("person_deleted", gifts=len(gifts.get(pid, [])))
-                            notify(f"Deleted {name} and their gifts.")
-                    except api.BackendError as exc:
-                        show_error(exc)
-
-            st.markdown("**Gifts**")
-            their_gifts = gifts.get(pid, [])
-            if not their_gifts:
-                st.caption("No gifts yet. Add the first idea below.")
-            for gift in their_gifts:
-                gid = gift["id"]
-                with st.form(f"gift-{gid}"):
-                    st.markdown(gift_line(gift))
-                    gift_changes = gift_fields(f"gift-{gid}", gift)
-                    g_save, g_delete = st.columns(2)
-                    save_gift = g_save.form_submit_button(
-                        "Save gift",
-                        key=f"save-gift-{gid}",
-                        width="stretch",
-                        type="primary",
-                    )
-                    delete_gift = g_delete.form_submit_button(
-                        "Delete gift", key=f"delete-gift-{gid}", width="stretch"
-                    )
-                    try:
-                        if save_gift:
-                            api.update_gift(uid, gid, gift_changes)
-                            track(
-                                "gift_updated",
-                                status_from=gift["status"],
-                                status_to=gift_changes["status"],
-                                reaction=gift_changes["reaction"],
-                            )
-                            notify(f"Saved {plain(gift_changes['title'])}.")
-                        if delete_gift:
-                            api.delete_gift(uid, gid)
-                            track("gift_deleted", status=gift["status"])
-                            notify(f"Deleted {plain(gift['title'])}.")
-                    except api.BackendError as exc:
-                        show_error(exc)
-
-            with st.form(f"add-gift-{pid}", clear_on_submit=True):
-                st.caption("Add a gift idea")
-                new_gift = gift_fields(f"add-gift-{pid}")
-                submitted = st.form_submit_button(
-                    "Add gift",
-                    key=f"add-gift-submit-{pid}",
-                    width="stretch",
-                    type="primary",
-                )
-                if submitted and not new_gift["title"].strip():
-                    st.warning("Give the gift a name before saving.")
-                elif submitted:
-                    try:
-                        created = api.create_gift(uid, pid, new_gift)
-                    except api.BackendError as exc:
-                        show_error(exc)
-                    else:
+                try:
+                    if save_gift:
+                        api.update_gift(uid, gid, gift_changes)
                         track(
-                            "gift_added", status=created["status"], has_price=bool(created["price"])
+                            "gift_updated",
+                            status_from=gift["status"],
+                            status_to=gift_changes["status"],
+                            reaction=gift_changes["reaction"],
                         )
-                        notify(f"Added {plain(created['title'])} for {name}.")
+                        became_given = gift_changes["status"] == "given" != gift["status"]
+                        label = insights.STATUS_LABEL[gift_changes["status"]]
+                        done(
+                            f'Saved "{gift_changes["title"]}" ({label}).',
+                            undo=(
+                                "update_gift",
+                                {"id": gid, "before": body_of(gift, list(gift_changes))},
+                            ),
+                            celebrate=became_given,
+                        )
+                    if delete_gift:
+                        api.delete_gift(uid, gid)
+                        track("gift_deleted", status=gift["status"])
+                        done(
+                            f'Deleted "{gift["title"]}".',
+                            undo=(
+                                "delete_gift",
+                                {"person_id": pid, "gift": body_of(gift, GIFT_FIELDS)},
+                            ),
+                        )
+                except api.BackendError as exc:
+                    show_error(exc)
+
+        with st.form(f"add-gift-{pid}", clear_on_submit=True):
+            st.caption("Add a gift idea")
+            new_gift = gift_fields(f"add-gift-{pid}")
+            submitted = st.form_submit_button(
+                "Add gift", key=f"add-gift-submit-{pid}", width="stretch", type="primary"
+            )
+            if submitted and not new_gift["title"].strip():
+                st.warning("Give the gift a name before saving.")
+            elif submitted:
+                try:
+                    created = api.create_gift(uid, pid, new_gift)
+                except api.BackendError as exc:
+                    show_error(exc)
+                else:
+                    track("gift_added", status=created["status"], has_price=bool(created["price"]))
+                    done(f"Added {created['title']} for {person['name']}.")
+
+        st.markdown("#### Details")
+        with st.form(f"edit-{pid}"):
+            changes = person_fields(f"edit-{pid}", person)
+            save_col, delete_col = st.columns(2)
+            save = save_col.form_submit_button(
+                "Save changes", key=f"save-{pid}", width="stretch", type="primary"
+            )
+            delete = delete_col.form_submit_button(
+                "Delete person", key=f"delete-{pid}", width="stretch"
+            )
+            if save and not changes["name"].strip():
+                st.warning("Give the person a name before saving.")
+            else:
+                try:
+                    if save:
+                        api.update_person(uid, pid, changes)
+                        track("person_updated", has_birthday=bool(changes["birthday"]))
+                        done(
+                            f"Saved {changes['name']}.",
+                            undo=(
+                                "update_person",
+                                {"id": pid, "before": body_of(person, PERSON_FIELDS)},
+                            ),
+                        )
+                    if delete:
+                        api.delete_person(uid, pid)
+                        track("person_deleted", gifts=len(their_gifts))
+                        go("people")
+                        done(
+                            f"Deleted {person['name']} and their gifts.",
+                            undo=(
+                                "delete_person",
+                                {
+                                    "person": body_of(person, PERSON_FIELDS),
+                                    "gifts": [body_of(g, GIFT_FIELDS) for g in their_gifts],
+                                },
+                            ),
+                        )
+                except api.BackendError as exc:
+                    show_error(exc)
+
+# ---------- Calendar: the whole year, and reminders in the user's own calendar ----------
+
+elif page == "calendar":
+    soon = {item["person"]["id"] for item in upcoming}
+    if not any(p["birthday"] for p in people):
+        st.info("No birthdays yet. Add a birthday to someone and it shows up here.")
+    else:
+        st.download_button(
+            "📅 Add all birthdays to my calendar",
+            calendar_ics.calendar_file(people),
+            file_name="giftwise-birthdays.ics",
+            mime="text/calendar",
+            key="ics-all",
+            type="primary",
+            width="stretch",
+            on_click="ignore",
+            help="Works with Google, Apple and Outlook calendars. Reminders a week and a day "
+            "before each birthday.",
+        )
+        st.html(cards.calendar_html(people, today, soon))
+    summary_html = cards.year_summary_html(insights.year_summary(all_gifts, today.year))
+    if summary_html:
+        st.html(summary_html)
+
+# ---------- Ideas: AI suggestions (EX3) ----------
+
+elif page == "ideas":
+    st.html(cards.coming_soon_html())
 
 # ---------- Add a person ----------
 
-with add, st.form("add", clear_on_submit=True):
-    new_person = person_fields("add")
-    submitted = st.form_submit_button(
-        "Add person", key="add-submit", width="stretch", type="primary"
-    )
-    if submitted and not new_person["name"].strip():
-        st.warning("Give the person a name before saving.")
-    elif submitted:
-        try:
-            created = api.create_person(uid, new_person)
-        except api.BackendError as exc:
-            show_error(exc)
-        else:
-            track(
-                "person_added",
-                relationship=created["relationship"],
-                has_birthday=bool(created["birthday"]),
-                interests=len(created["interests"]),
-            )
-            notify(f"Added {plain(created['name'])}.")
+elif page == "add":
+    with st.form("add", clear_on_submit=True):
+        new_person = person_fields("add")
+        submitted = st.form_submit_button(
+            "Add person", key="add-submit", width="stretch", type="primary"
+        )
+        if submitted and not new_person["name"].strip():
+            st.warning("Give the person a name before saving.")
+        elif submitted:
+            try:
+                created = api.create_person(uid, new_person)
+            except api.BackendError as exc:
+                show_error(exc)
+            else:
+                track(
+                    "person_added",
+                    relationship=created["relationship"],
+                    has_birthday=bool(created["birthday"]),
+                    interests=len(created["interests"]),
+                )
+                go("home")  # straight to the countdown: the moment GiftWise is useful
+                done(f"Added {created['name']}.")

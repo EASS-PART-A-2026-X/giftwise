@@ -44,6 +44,8 @@ class Gift(TypedDict):
     source: str
     url: str | None
     reaction: str | None
+    created_at: str
+    updated_at: str
 
 
 class Upcoming(TypedDict):

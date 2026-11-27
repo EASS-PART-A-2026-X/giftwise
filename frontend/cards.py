@@ -1,41 +1,59 @@
-"""HTML for the Home dashboard cards. Pure functions: data in, HTML out.
+"""HTML for the cards on every screen. Pure functions: data in, HTML out.
 
 Every piece of user text goes through html.escape, so a name like "<b>Noa</b>" is shown
 as text. The look (gw-* classes) lives in style.py.
 """
 
+import calendar
 import html
 from datetime import date
 
 import api
+import insights
 
-STATUS_CHIP = {
-    "idea": ("💡", "idea"),
-    "planned": ("📝", "planned"),
-    "purchased": ("🛍️", "bought"),
-    "given": ("🎁", "given"),
-}
+STATUS_ICON = {"idea": "💡", "planned": "📝", "purchased": "🛍️", "given": "🎁"}
 AVATAR_COLORS = ["#1f7a46", "#c8102e", "#2a5db0", "#b5651d", "#7a3fa0", "#0f7c80"]
+UPCOMING_SOON = 30
+
+
+def esc(text: str) -> str:
+    return html.escape(text)
 
 
 def countdown(days: int) -> str:
     return "Today! 🎉" if days == 0 else "1 day" if days == 1 else f"{days} days"
 
 
-def gift_chips(gifts: list[api.Gift]) -> str:
-    chips = "".join(
-        f'<span class="gw-chip gw-{g["status"]}">{STATUS_CHIP[g["status"]][0]} '
-        f"{STATUS_CHIP[g['status']][1]}: {html.escape(g['title'])}</span>"
-        for g in gifts
+def money(amount: int) -> str:
+    return f"₪{amount:,}"
+
+
+def avatar(name: str, size: int = 42) -> str:
+    color = AVATAR_COLORS[sum(map(ord, name)) % len(AVATAR_COLORS)]
+    return (
+        f'<div class="gw-av" style="background:{color};width:{size}px;height:{size}px">'
+        f"{esc(name[:1].upper())}</div>"
     )
+
+
+def gift_chip(gift: api.Gift) -> str:
+    status = gift["status"]
+    return (
+        f'<span class="gw-chip gw-{status}">{STATUS_ICON[status]} '
+        f"{insights.STATUS_LABEL[status]}: {esc(gift['title'])}</span>"
+    )
+
+
+def gift_chips(gifts: list[api.Gift]) -> str:
+    chips = "".join(gift_chip(g) for g in gifts)
     return f'<div class="gw-chips">{chips}</div>' if chips else ""
 
 
-def tiles_html(people: int, birthdays: int, to_buy: int, days: int) -> str:
+def tiles_html(people: int, birthdays: int, spent: int, days: int, year: int) -> str:
     tiles = [
-        ("gw-t1", "🧑", people, "People"),
-        ("gw-t2", "🎂", birthdays, f"Birthdays in {days} days"),
-        ("gw-t3", "🛍️", to_buy, "Gifts still to buy"),
+        ("gw-t1", "🧑", str(people), "People"),
+        ("gw-t2", "🎂", str(birthdays), f"Birthdays in {days} days"),
+        ("gw-t3", "💸", money(spent), f"Spent in {year}"),
     ]
     return (
         '<div class="gw-tiles">'
@@ -48,8 +66,31 @@ def tiles_html(people: int, birthdays: int, to_buy: int, days: int) -> str:
     )
 
 
-def next_up_html(item: api.Upcoming, gifts: list[api.Gift]) -> str:
-    """The big 'next birthday' card, with that person's gift ideas inside it."""
+def budget_bar(used: int, budget: int | None, dark: bool = True) -> str:
+    if not budget:
+        return ""
+    pct = min(100, round(100 * used / budget))
+    over = " gw-over" if used > budget else ""
+    cls = "gw-budget" + ("" if dark else " gw-budget-light") + over
+    return (
+        f'<div class="{cls}">Budget: {money(used)} of {money(budget)}'
+        f'<div class="gw-bbar"><i style="width:{pct}%"></i></div></div>'
+    )
+
+
+def last_given_line(gift: api.Gift | None) -> str:
+    if gift is None:
+        return ""
+    reaction = insights.REACTION_LABEL.get(gift["reaction"] or "", "")
+    return (
+        f'<div class="gw-last">Last time: {esc(gift["title"])}'
+        + (f" · {reaction}" if reaction else "")
+        + "</div>"
+    )
+
+
+def next_up_html(item: api.Upcoming, gifts: list[api.Gift], year: int) -> str:
+    """The big 'next birthday' card: countdown, budget, gift ideas, and last year's gift."""
     person = item["person"]
     day = date.fromisoformat(item["next_birthday"]).strftime("%A %d %B")
     flakes = "".join(
@@ -64,33 +105,156 @@ def next_up_html(item: api.Upcoming, gifts: list[api.Gift]) -> str:
             (93, 30, 12),
         ]
     )
-    ideas = (
-        gift_chips(gifts)
-        or '<div class="gw-chips"><span class="gw-chip">'
-        "No gift ideas yet: add one in People</span></div>"
+    open_gifts = [g for g in gifts if g["status"] != "given" or insights.gift_year(g) == year]
+    ideas = gift_chips(open_gifts) or (
+        '<div class="gw-chips"><span class="gw-chip">No gift ideas yet: add one in People'
+        "</span></div>"
     )
     return (
         f'<div class="gw-hero">{flakes}<div class="gw-hero-top">'
         '<div><div class="gw-k">NEXT BIRTHDAY</div>'
-        f'<div class="gw-name">{html.escape(person["name"])}</div>'
+        f'<div class="gw-name">{esc(person["name"])}</div>'
         f'<div class="gw-sub">turns {item["turning"]} · {day}</div></div>'
         '<div class="gw-right"><div class="gw-k">IN</div>'
         f'<div class="gw-count">{countdown(item["days_until"])}</div></div></div>'
-        f'<div class="gw-hero-ideas">{ideas}</div></div>'
+        + budget_bar(insights.committed_in(gifts, year), person["default_budget"])
+        + f'<div class="gw-hero-ideas">{ideas}'
+        + last_given_line(insights.last_given([g for g in gifts if insights.gift_year(g) < year]))
+        + "</div></div>"
     )
 
 
 def later_row_html(item: api.Upcoming, gifts: list[api.Gift]) -> str:
     """One row of 'Later this month': avatar, name, date, gifts, countdown pill."""
     person = item["person"]
-    name = person["name"]
-    color = AVATAR_COLORS[sum(map(ord, name)) % len(AVATAR_COLORS)]
-    initial = html.escape(name[:1].upper())
     day = date.fromisoformat(item["next_birthday"]).strftime("%a %d %b")
     ideas = gift_chips(gifts) or '<div class="gw-muted">No gift ideas yet</div>'
     return (
-        f'<div class="gw-row"><div class="gw-av" style="background:{color}">{initial}</div>'
-        f'<div class="gw-row-main"><div><b>{html.escape(name)}</b> turns {item["turning"]}'
+        f'<div class="gw-row">{avatar(person["name"])}'
+        f'<div class="gw-row-main"><div><b>{esc(person["name"])}</b> turns {item["turning"]}'
         f" · {day}</div>{ideas}</div>"
         f'<div class="gw-when">in {countdown(item["days_until"])}</div></div>'
     )
+
+
+def person_card_html(person: api.Person, gifts: list[api.Gift], days: int | None, year: int) -> str:
+    """One person in the People list: avatar, name, a one-line summary, and when."""
+    ideas = [g for g in gifts if g["status"] in {"idea", "planned"}]
+    gone = insights.last_given(gifts)
+    if ideas:
+        summary = f"💡 {len(ideas)} idea{'s' if len(ideas) != 1 else ''}"
+    elif gone:
+        summary = f"🎁 Gave {esc(gone['title'])}"
+        if gone["reaction"] in insights.REACTION_LABEL:
+            summary += " · " + insights.REACTION_LABEL[gone["reaction"]].split()[0]
+    else:
+        summary = "No ideas yet"
+    if person["default_budget"]:
+        used = insights.committed_in(gifts, year)
+        summary += f" · {money(used)}/{money(person['default_budget'])}"
+    if days is not None and days <= UPCOMING_SOON:
+        pill = f'<div class="gw-when">{countdown(days)}</div>'
+    elif person["birthday"]:
+        born = date.fromisoformat(person["birthday"])
+        pill = f'<div class="gw-when gw-when-later">{born:%b %d}</div>'
+    else:
+        pill = '<div class="gw-when gw-when-later">No birthday</div>'
+    return (
+        f'<div class="gw-row gw-person">{avatar(person["name"])}'
+        f'<div class="gw-row-main"><div><b>{esc(person["name"])}</b> · '
+        f'{esc(person["relationship"])}</div><div class="gw-muted">{summary}</div></div>'
+        f"{pill}</div>"
+    )
+
+
+def checklist_html(steps: list[tuple[str, bool]]) -> str:
+    done = sum(1 for _, ok in steps if ok)
+    rows = "".join(
+        f'<div class="gw-step{" gw-done" if ok else ""}"><span class="gw-dot">'
+        f"{'✓' if ok else ''}</span><span>{esc(label)}</span></div>"
+        for label, ok in steps
+    )
+    pct = round(100 * done / len(steps))
+    return (
+        f'<div class="gw-check"><b>Get started · {done} of {len(steps)}</b>'
+        f'<div class="gw-pbar"><i style="width:{pct}%"></i></div>{rows}</div>'
+    )
+
+
+def empty_state_html() -> str:
+    return (
+        '<div class="gw-empty"><div class="gw-empty-icon">🎂</div>'
+        "<h3>Who's celebrating next?</h3>"
+        "<p>Add one person and GiftWise starts counting down to their birthday.</p></div>"
+    )
+
+
+def calendar_html(people: list[api.Person], today: date, soon: set[int]) -> str:
+    """Twelve months from this one, each with its birthdays in day order."""
+    by_month: dict[int, list[tuple[int, api.Person]]] = {}
+    for p in people:
+        if p["birthday"]:
+            b = date.fromisoformat(p["birthday"])
+            day = 28 if (b.month, b.day) == (2, 29) and not calendar.isleap(today.year) else b.day
+            by_month.setdefault(b.month, []).append((day, p))
+    months = []
+    for i in range(12):
+        month = (today.month - 1 + i) % 12 + 1
+        year = today.year + (today.month - 1 + i) // 12
+        rows = (
+            "".join(
+                f'<div class="gw-cal-row{" gw-soon" if p["id"] in soon else ""}">'
+                f'<span class="gw-cal-day">{day:02d}</span>{esc(p["name"])}</div>'
+                for day, p in sorted(by_month.get(month, []), key=lambda t: (t[0], t[1]["name"]))
+            )
+            or '<div class="gw-muted">—</div>'
+        )
+        months.append(
+            f'<div class="gw-cal-month"><div class="gw-cal-name">{calendar.month_name[month]}'
+            f' <span class="gw-muted">{year}</span></div>{rows}</div>'
+        )
+    return f'<div class="gw-cal">{"".join(months)}</div>'
+
+
+def year_summary_html(summary: dict) -> str:
+    if not summary["given"] and not summary["spent"]:
+        return ""
+    loved = f", and {summary['loved']} were loved ❤️" if summary["loved"] else ""
+    return (
+        f'<div class="gw-wrapped"><div class="gw-k">YOUR {summary["year"]} IN GIFTS</div>'
+        f'<div class="gw-wrapped-big">{summary["given"]} gift'
+        f"{'s' if summary['given'] != 1 else ''} given{loved}</div>"
+        f'<div class="gw-sub">{money(summary["spent"])} spent on the people you love</div></div>'
+    )
+
+
+def coming_soon_html() -> str:
+    return (
+        '<div class="gw-soon-card"><div class="gw-empty-icon">✨</div>'
+        "<h3>Gift ideas by AI: coming soon</h3>"
+        "<p>GiftWise will suggest gifts for each person from their interests, your budget, "
+        "and how they liked past gifts. You pick one and it lands in their list.</p>"
+        '<span class="gw-badge-soon">Coming soon</span></div>'
+    )
+
+
+def person_facts_html(person: api.Person, gifts: list[api.Gift], year: int) -> str:
+    """What to remember while choosing a gift: interests, dislikes, budget, last gift."""
+
+    def tags(values: list[str], cls: str) -> str:
+        return "".join(f'<span class="gw-tag {cls}">{esc(v)}</span>' for v in values)
+
+    parts = []
+    if person["interests"]:
+        parts.append(f"<div><b>Likes</b> {tags(person['interests'], 'gw-like')}</div>")
+    if person["dislikes"]:
+        parts.append(f"<div><b>Avoid</b> {tags(person['dislikes'], 'gw-avoid')}</div>")
+    bar = budget_bar(insights.committed_in(gifts, year), person["default_budget"], dark=False)
+    if bar:
+        parts.append(bar)
+    last = insights.last_given(gifts)
+    if last:
+        parts.append(last_given_line(last))
+    if not parts:
+        return ""
+    return f'<div class="gw-facts">{"".join(parts)}</div>'

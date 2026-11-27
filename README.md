@@ -23,13 +23,16 @@ browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (
 - `backend/app/main.py`: HTTP endpoints
 
 - `frontend/api.py`: the only frontend file that talks HTTP; turns backend errors into sentences
-- `frontend/streamlit_app.py`: the screens (Home dashboard, People, Add a person)
+- `frontend/streamlit_app.py`: the screens (Home, People, Calendar, Ideas, Add a person), navigation and Undo
 - `frontend/analytics.py`: the only file that talks to PostHog (off without a key)
 - `frontend/auth.py`: who the user is (Google sign-in via `st.login`, or one local user)
-- `frontend/cards.py`: HTML for the Home cards (tiles, next birthday, later this month)
+- `frontend/cards.py`: HTML for the cards (tiles, next birthday, people, calendar, year summary)
+- `frontend/insights.py`: money spent, budgets, the get-started checklist, share text (pure functions)
+- `frontend/calendar_ics.py`: birthday reminders as an `.ics` file for Google / Apple / Outlook calendar
+- `frontend/sample.py`: three sample people, so a new user can try the app in one click
 - `frontend/intro.py`: the opening video, shown once per visit
 - `frontend/background.py`: the winter-night picture behind the page, with snow, smoke, sparks and fire glow animated on top
-- `frontend/style.py`: bubbly iPhone-style buttons, icon tabs with hover labels (CSS only)
+- `frontend/style.py`: bubbly buttons, icon navigation with hover labels, a bottom tab bar and round + button on phones (CSS only)
 
 Only the backend reads and writes the database. The frontend only calls the backend's HTTP API.
 
@@ -90,9 +93,18 @@ then the dashboard appears.
 
 What you can do there:
 
-- **Home**: counts (people, birthdays in the next 30 days, gifts still to buy) and the coming birthdays
-- **People**: open a person to edit or delete them, and add, edit or delete their gift ideas
-- **Add a person**: name is required; everything else is optional
+- **Home**: a get-started checklist, counts (people, birthdays in 30 days, money spent this year),
+  the next birthday with its budget bar and last year's gift, and who else is coming up
+- **People**: search, then open a person: their gifts (with status and reaction), budget,
+  "Share ideas on WhatsApp" so family does not buy the same thing, and their birthday as a calendar file
+- **Calendar**: the whole year month by month, "Add all birthdays to my calendar" (alerts a week
+  and a day before), and a summary of the year in gifts
+- **Ideas**: AI gift suggestions, marked "Coming soon" (EX3)
+- **Add a person** (or the round + on a phone): name is required; everything else is optional
+
+Every save or delete can be undone from the bar at the top. A brand-new user can click
+"or try it with sample people" to see the app filled in, then undo it. On a phone the navigation
+becomes a tab bar at the bottom.
 
 Error states, to check by hand:
 
@@ -100,21 +112,16 @@ Error states, to check by hand:
 | --- | --- |
 | Stop the backend (Ctrl+C), then reload the page | "Cannot reach the backend at http://localhost:8000. Start it (uv run fastapi dev in backend/) and reload the page." |
 | Add a person with an interest longer than 40 characters | "Please fix: interests: …" with the backend's rule |
-| A brand-new database | "No people yet. Add the first one in the 'Add a person' tab." |
+| A brand-new database | "Who's celebrating next?" with "+ Add your first person" and "or try it with sample people" |
 
 ## Live demo
 
 - App: <https://giftwise.streamlit.app> (Streamlit Community Cloud)
 - API: <https://giftwise-api-sd3e.onrender.com/docs> (Render, free instance)
 
-Both deploy automatically on every push to `main`. Limits of the free hosting:
-
-- The backend sleeps after about 15 minutes without visits. The first page load after a break
-  can take up to a minute; if the page shows an error, wait a moment and refresh.
-- When the backend sleeps or redeploys, its SQLite file is reset, so live data is gone after
-  about 15 minutes without visits. Treat it as a demo.
-
-Planned: keep the data in a free PostgreSQL database (Neon), so it survives sleeps and deploys.
+Both deploy automatically on every push to `main`. The free backend sleeps after 15 minutes
+without visits, so the first page load after a break can take up to a minute. Its SQLite file
+is not kept between deploys, so treat the live data as a demo.
 
 How it is set up:
 
@@ -242,13 +249,14 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `30 passed`, `All checks passed!` and `... files already formatted`. These need no running
+Expected: `54 passed`, `All checks passed!` and `... files already formatted`. These need no running
 server: `tests/test_app.py` runs the page with Streamlit's `AppTest` and fakes the backend with
-`respx`, checking the exact JSON each form sends and every error message.
+`respx`, checking the exact JSON each form sends, every error message, navigation and Undo.
+`tests/test_helpers.py` checks the money sums, the calendar file and the sample data.
 `tests/test_boundary.py` checks that only `api.py` talks HTTP.
 
 One end-to-end test runs a real browser against both real services: it adds a person, reloads,
-finds them, and deletes them. Start the backend and the frontend (above), then, in a third terminal:
+finds them, deletes them, undoes the delete, and deletes them again. Start the backend and the frontend (above), then, in a third terminal:
 
 ```bash
 cd frontend
@@ -321,17 +329,10 @@ project; the animation on top of it is drawn in code.
 
 <!-- Write this section yourself, in your own words: which tools you used, what help you got,
      and which checks you ran to verify it. The course asks for this; it is short. -->
-### EX1 (backend)
 
-- **Tools:** Claude and Gemini
-- **Help received:** planning, code writing, tests, README
-- **How I verified it:** I ran the 92 tests, tried the API in /docs including invalid input that returned 422, built and ran the Docker image, and verified that data survives deleting the container. I also used an AI-written explanation of the codebase to study and understand every file before submitting.
-
-### EX2 (frontend)
-
-- **Tools:** Claude, ffmpeg (video editing)
-- **Help received:**  Claude wrote the Streamlit frontend (screens, the API client, the opening video) and the automated tests. I chose the design, the video and its timing.
-- **How I verified it:** I ran the 15 tests and the browser test (Playwright), and checked by hand: adding a person and a gift, the dashboard updating, the backend being down, and a 422 validation error. I found a bug myself (the page jumped back to Home and hid the error message), asked for a fix, and checked that it works.
+- **Tools:** …
+- **Help received:** …
+- **How I verified it:** …
 
 ## Open-source evidence
 

@@ -4,12 +4,16 @@ Needs both services running (see README). Run: uv run pytest e2e
 """
 
 import os
-import re
 import uuid
 
 from playwright.sync_api import Page, TimeoutError, expect
 
 URL = os.getenv("FRONTEND_URL", "http://localhost:8501")
+
+
+def nav(page: Page, name: str):
+    """A page in the navigation bar (a row of icons on a computer)."""
+    return page.get_by_role("radio", name=name, exact=True)
 
 
 def open_app(page: Page) -> None:
@@ -19,27 +23,41 @@ def open_app(page: Page) -> None:
         skip.click(timeout=3_000)
     except TimeoutError:
         pass
-    expect(page.get_by_role("tab", name="Home")).to_be_visible(timeout=15_000)
+    expect(nav(page, "Home")).to_be_visible(timeout=15_000)
 
 
-def test_add_person_survives_reload_then_delete(page: Page):
+def test_add_person_survives_reload_then_delete_and_undo(page: Page):
     name = f"E2E {uuid.uuid4().hex[:6]}"  # unique, so old runs never clash
     open_app(page)
 
-    page.get_by_role("tab", name="Add a person").click()
+    nav(page, "Add a person").click()
     page.get_by_label("Name").last.fill(name)
     page.get_by_label("Interests").last.fill("yoga, coffee")
     page.get_by_role("button", name="Add person").click()
-    expect(page.get_by_text(f"Added {name}.")).to_be_visible()
+    expect(page.get_by_text(f"Added {name}.")).to_be_visible()  # a toast
 
     page.reload()  # a new session: the data must come from the backend
     open_app(page)
-    page.get_by_role("tab", name="People").click()
-    card = page.get_by_test_id("stExpander").filter(has_text=re.compile(f"{name} · friend"))
-    expect(card).to_be_visible()
+    nav(page, "People").click()
+    page.get_by_placeholder("🔍 Search people").fill(name)
+    page.get_by_placeholder("🔍 Search people").press("Enter")
+    card = page.locator('[class*="st-key-pcard-"]').filter(has_text=name)
+    expect(card).to_have_count(1)
 
-    card.get_by_text(f"{name} · friend").click()  # open it
-    card.get_by_role("button", name="Delete person").click()
+    card.get_by_role("button", name="Open ›").click()
+    expect(page.get_by_role("heading", name=name)).to_be_visible()
+    page.get_by_role("button", name="Delete person").click()
     expect(page.get_by_text(f"Deleted {name} and their gifts.")).to_be_visible()
-    page.get_by_role("tab", name="People").click()
-    expect(page.get_by_text(re.compile(f"^{name} · "))).to_have_count(0)
+    expect(page.locator('[class*="st-key-pcard-"]').filter(has_text=name)).to_have_count(0)
+
+    page.get_by_role("button", name="Undo").click()  # changed my mind
+    expect(page.get_by_text("Undone.")).to_be_visible()
+    page.get_by_placeholder("🔍 Search people").fill(name)
+    page.get_by_placeholder("🔍 Search people").press("Enter")
+    card = page.locator('[class*="st-key-pcard-"]').filter(has_text=name)
+    expect(card).to_have_count(1)
+
+    card.get_by_role("button", name="Open ›").click()  # clean up for real
+    page.get_by_role("button", name="Delete person").click()
+    page.get_by_role("button", name="✕").click()
+    expect(page.locator('[class*="st-key-pcard-"]').filter(has_text=name)).to_have_count(0)
