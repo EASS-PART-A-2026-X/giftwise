@@ -73,22 +73,42 @@ def test_backend_down_shows_next_step_not_traceback(backend):
     assert len(at.tabs) == 0  # st.stop(): the rest of the page is not drawn
 
 
-def test_dashboard_shows_counts_and_upcoming_birthday(backend):
+def html_blocks(at: AppTest) -> str:
+    return "\n".join(h.proto.body for h in at.get("html"))
+
+
+def test_dashboard_tiles_and_next_birthday(backend):
     upcoming = [{"person": NOA, "next_birthday": "2026-12-01", "days_until": 4, "turning": 28}]
     at = start_app(backend, [NOA], upcoming, {1: [YOGA_MAT]})
-    assert [m.value for m in at.metric] == ["1", "1", "1"]  # people, birthdays, to buy
-    texts = [md.value for md in at.markdown]
-    assert any("Noa" in t and "turns **28**" in t and "in 4 days" in t for t in texts)
-    assert ":gray-badge[💡 idea] Yoga mat" in texts  # the gift, with its status badge
+    page = html_blocks(at)
+    for number, label in [(1, "People"), (1, "Birthdays in 30 days"), (1, "Gifts still to buy")]:
+        assert f'<div class="gw-n">{number}</div><div class="gw-l">{label}</div>' in page
+    assert "NEXT BIRTHDAY" in page and "Noa" in page and "4 days" in page
+    assert "💡 idea: Yoga mat" in page  # the gift idea sits inside the big card
+    assert not [h for h in at.subheader if h.value == "Later this month"]  # nobody after Noa
 
 
-def test_next_birthday_card_shows_first_upcoming_and_escapes_html(backend):
+def test_later_this_month_lists_everyone_after_the_first(backend):
+    avi = {**NOA, "id": 2, "name": "Avi"}
+    upcoming = [
+        {"person": NOA, "next_birthday": "2026-12-01", "days_until": 4, "turning": 28},
+        {"person": avi, "next_birthday": "2026-12-16", "days_until": 19, "turning": 35},
+    ]
+    at = start_app(backend, [NOA, avi], upcoming)
+    assert [h.value for h in at.subheader] == ["Later this month"]
+    page = html_blocks(at)
+    assert "<b>Avi</b> turns 35" in page and "in 19 days" in page
+    assert page.count("NEXT BIRTHDAY") == 1
+
+
+def test_user_text_in_cards_is_escaped(backend):
     sneaky = {**NOA, "name": "<b>Noa</b>"}
+    gift = {**YOGA_MAT, "title": "<img src=x>"}
     upcoming = [{"person": sneaky, "next_birthday": "2026-12-01", "days_until": 4, "turning": 28}]
-    at = start_app(backend, [sneaky], upcoming)
-    card = next(h.proto.body for h in at.get("html") if "NEXT BIRTHDAY" in h.proto.body)
-    assert "&lt;b&gt;Noa&lt;/b&gt;" in card and "<b>Noa</b>" not in card
-    assert "4 days" in card and "turns 28" in card
+    at = start_app(backend, [sneaky], upcoming, {1: [gift]})
+    page = html_blocks(at)
+    assert "&lt;b&gt;Noa&lt;/b&gt;" in page and "<b>Noa</b>" not in page
+    assert "&lt;img src=x&gt;" in page and "<img src=x>" not in page
 
 
 def test_intro_plays_once_per_visit(backend):

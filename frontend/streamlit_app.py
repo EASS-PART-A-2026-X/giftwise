@@ -3,7 +3,6 @@
 Every backend call goes through api.py; this file never touches HTTP or the database.
 """
 
-import html
 import string
 from datetime import date
 
@@ -11,6 +10,7 @@ import streamlit as st
 
 import api
 import background
+import cards
 import intro
 import style
 
@@ -43,25 +43,6 @@ def plain(text: str) -> str:
 def gift_line(gift: api.Gift) -> str:
     """One gift as Markdown: its status badge, then its title."""
     return f"{STATUS_BADGE[gift['status']]} {plain(gift['title'])}"
-
-
-def next_up_html(item: api.Upcoming) -> str:
-    """The big 'next birthday' card at the top of Home. User text is HTML-escaped."""
-    person = item["person"]
-    days = item["days_until"]
-    count = "Today! 🎉" if days == 0 else "1 day" if days == 1 else f"{days} days"
-    day = date.fromisoformat(item["next_birthday"]).strftime("%A %d %B")
-    return (
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;'
-        "padding:18px 24px;border-radius:14px;color:#fff8e7;"
-        'background:linear-gradient(120deg,#9e0c24 0%,#c8102e 45%,#1f5f3a 100%)">'
-        '<div><div style="font-size:12px;letter-spacing:2px;opacity:.85">NEXT BIRTHDAY</div>'
-        f'<div style="font:700 30px/1.2 Georgia,serif">{html.escape(person["name"])}</div>'
-        f'<div style="opacity:.9">turns {item["turning"]} · {day}</div></div>'
-        '<div style="text-align:right"><div style="font-size:12px;letter-spacing:2px;'
-        'opacity:.85">IN</div>'
-        f'<div style="font:700 38px/1.1 Georgia,serif;color:#f5c542">{count}</div></div></div>'
-    )
 
 
 def notify(message: str) -> None:
@@ -207,15 +188,8 @@ home, people_tab, add = st.tabs(["Home", "People", "Add a person"], key="tab")
 
 with home:
     to_buy = sum(1 for gs in gifts.values() for g in gs if g["status"] in TO_BUY)
-    with st.container(border=True):
-        c1, c2, c3 = st.columns(3)
-        c1.metric("People", len(people))
-        c2.metric(f"Birthdays in {UPCOMING_DAYS} days", len(upcoming))
-        c3.metric("Gifts still to buy", to_buy)
+    st.html(cards.tiles_html(len(people), len(upcoming), to_buy, UPCOMING_DAYS))
 
-    if upcoming:
-        st.html(next_up_html(upcoming[0]))
-    st.subheader("Coming up")
     if not people:
         st.info("No people yet. Add the first one in the 'Add a person' tab.")
     elif not upcoming:
@@ -223,19 +197,14 @@ with home:
             f"No birthdays in the next {UPCOMING_DAYS} days. "
             "Add birthdays to people in the 'People' tab."
         )
-    for item in upcoming:
-        person = item["person"]
-        theirs = gifts.get(person["id"], [])
-        when_text = when(item["days_until"])
-        day = date.fromisoformat(item["next_birthday"]).strftime("%a %d %b")
-        with st.container(border=True):
-            st.markdown(
-                f"🎂 **{plain(person['name'])}** turns **{item['turning']}** · {day} · {when_text}"
+    else:
+        first, *later = upcoming
+        st.html(cards.next_up_html(first, gifts.get(first["person"]["id"], [])))
+        if later:
+            st.subheader("Later this month")
+            st.html(
+                "".join(cards.later_row_html(i, gifts.get(i["person"]["id"], [])) for i in later)
             )
-            if theirs:
-                st.markdown("  \n".join(gift_line(g) for g in theirs))
-            else:
-                st.caption("No gift ideas yet. Add one in the 'People' tab.")
 
 # ---------- People: edit, delete, and each person's gifts ----------
 

@@ -21,6 +21,7 @@ def test_page_only_uses_the_api_module():
     assert imported_modules(ROOT / "streamlit_app.py") <= {
         "api",
         "background",
+        "cards",
         "datetime",
         "html",
         "intro",
@@ -39,7 +40,11 @@ def test_background_does_no_io():
 
 
 def test_style_is_only_css():
-    assert imported_modules(ROOT / "style.py") <= {"base64", "streamlit"}
+    assert imported_modules(ROOT / "style.py") <= {"streamlit"}
+
+
+def test_cards_only_build_html():
+    assert imported_modules(ROOT / "cards.py") <= {"api", "datetime", "html"}
 
 
 def test_only_api_imports_httpx():

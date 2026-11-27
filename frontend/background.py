@@ -230,7 +230,7 @@ _CSS = """
 }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stMainBlockContainer"] {
-    background: rgba(255, 253, 248, 0.96);
+    background: #fffdf8;  /* solid: no snow line shows through */
     border-radius: 18px;
     box-shadow: 0 12px 40px rgba(5, 10, 40, 0.45);
     margin: 3rem auto 4rem;
