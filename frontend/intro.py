@@ -1,7 +1,8 @@
 """The GiftWise intro: a full-screen video of Santa's sleigh, shown once per visit.
 
-Streamlit's own video player (st.video, which autoplays muted clips) is stretched
-over the whole window with CSS, like a full-screen video player. Near the end the
+A plain <video> tag (muted, autoplay, playsinline) fills the window inside a fixed layer,
+like a full-screen video player. playsinline matters on iPhones: without it Safari will
+not autoplay and opens its own full-screen player, hiding the titles. Near the end the
 title appears and the slogan one second later; then the intro fades out and
 reveals the dashboard. "Skip" hides it at once. No JavaScript: the timing is CSS,
 and "Skip" is a checkbox styled as a button.
@@ -19,25 +20,24 @@ import streamlit as st
 
 SLOGAN = "The right gift, for the right person, right on time."
 STATIC = Path(__file__).parent / "static"
-VIDEO = STATIC / "intro.mp4"
 POSTER = STATIC / "intro-end.jpg"
 VIDEO_SECONDS = 7.3
 TITLE_AT = VIDEO_SECONDS - 3.8  # seconds after the start
 SLOGAN_AT = TITLE_AT + 2.0
 
-# The st.video element and the overlay below are both fixed to the window.
+# One layer fixed to the window: the video, the titles on top of it, and "Skip".
+VIDEO_URL = "app/static/intro.mp4"  # Streamlit serves static/ (enableStaticServing)
+POSTER_URL = "app/static/intro-end.jpg"  # shown if a phone refuses to autoplay
+
 _CSS = """
 <style>
   #gw-skip { position: fixed; opacity: 0; pointer-events: none; }
-  /* Streamlit's video element, stretched over the whole window */
-  .stElementContainer:has([data-testid="stVideo"]) { position: fixed !important; inset: 0;
-      z-index: 999998; margin: 0 !important; background: #000; width: 100vw !important;
-      animation: gw-out 0.4s __END__s ease-in forwards; }
-  [data-testid="stVideo"] { width: 100vw !important; height: 100vh !important;
-      object-fit: cover; background: #000; }
-  [data-testid="stVideo"]::-webkit-media-controls { display: none !important; }
-  .gw-overlay { position: fixed; inset: 0; z-index: 999999; pointer-events: none;
-      animation: gw-out 0.4s __END__s ease-in forwards; }
+  .gw-overlay { position: fixed; inset: 0; z-index: 999999; background: #000;
+      pointer-events: none; animation: gw-out 0.4s __END__s ease-in forwards; }
+  .gw-video { position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; object-position: 62% 50%;  /* keep the sleigh in view on phones */
+      pointer-events: none; }
+  .gw-video::-webkit-media-controls { display: none !important; }
   .gw-poster { display: none; position: absolute; inset: 0;
       width: 100%; height: 100%; object-fit: cover; }
   .gw-titles { position: absolute; left: 0; right: 0; top: 9vh; text-align: center;
@@ -53,20 +53,21 @@ _CSS = """
       color: #fff; font: 600 16px Helvetica, Arial, sans-serif; cursor: pointer;
       pointer-events: auto; user-select: none; }
   .gw-skip:hover { background: rgba(0,0,0,.7); }
-  body:has(#gw-skip:checked) .gw-overlay,
-  body:has(#gw-skip:checked) .stElementContainer:has([data-testid="stVideo"]) { display: none; }
+  body:has(#gw-skip:checked) .gw-overlay { display: none; }
   @keyframes gw-rise { from { opacity: 0; transform: translateY(16px); }
                        to { opacity: 1; transform: none; } }
   @keyframes gw-out  { to { opacity: 0; visibility: hidden; } }
   @media (prefers-reduced-motion: reduce) {
-    .stElementContainer:has([data-testid="stVideo"]) { display: none; }
-    .gw-overlay { background: #000; animation-delay: 4s; }
+    .gw-video { display: none; }
+    .gw-overlay { animation-delay: 4s; }
     .gw-poster { display: block; }
     .gw-title, .gw-slogan { animation: none; }
   }
 </style>
 <input type="checkbox" id="gw-skip">
 <div class="gw-overlay" role="dialog" aria-label="GiftWise intro">
+  <video class="gw-video" src="__VIDEO__" poster="__POSTER_URL__" autoplay muted playsinline
+         preload="auto" aria-hidden="true"></video>
   <img class="gw-poster" alt="" src="data:image/jpeg;base64,__POSTER__">
   <div class="gw-titles">
     <div class="gw-title">Gift<span>Wise</span></div>
@@ -77,10 +78,12 @@ _CSS = """
 """
 
 
-def overlay_html() -> str:
-    """The CSS and the title layer (for st.html; no scripts)."""
+def overlay_html(video_url: str = VIDEO_URL) -> str:
+    """The whole intro as HTML for st.html: CSS, video, titles, Skip. No scripts."""
     return (
-        _CSS.replace("__POSTER__", base64.b64encode(POSTER.read_bytes()).decode())
+        _CSS.replace("__VIDEO__", video_url)
+        .replace("__POSTER_URL__", POSTER_URL)
+        .replace("__POSTER__", base64.b64encode(POSTER.read_bytes()).decode())
         .replace("__TITLE__", f"{TITLE_AT:.1f}")
         .replace("__SLOGAN_AT__", f"{SLOGAN_AT:.1f}")
         .replace("__END__", f"{VIDEO_SECONDS - 0.4:.1f}")  # gone as the clip ends
@@ -88,7 +91,6 @@ def overlay_html() -> str:
     )
 
 
-def show_intro(video: Path = VIDEO, video_format: str = "video/mp4") -> None:
+def show_intro(video_url: str = VIDEO_URL) -> None:
     """Draw the full-screen intro. Call it once per session, at the top of the page."""
-    st.html(overlay_html())
-    st.video(str(video), format=video_format, autoplay=True, muted=True)
+    st.html(overlay_html(video_url))

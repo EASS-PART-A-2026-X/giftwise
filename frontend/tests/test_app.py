@@ -73,6 +73,10 @@ def test_backend_down_shows_next_step_not_traceback(backend):
     assert len(at.tabs) == 0  # st.stop(): the rest of the page is not drawn
 
 
+def intro_shown(at: AppTest) -> bool:
+    return any('class="gw-video"' in h.proto.body for h in at.get("html"))
+
+
 def html_blocks(at: AppTest) -> str:
     return "\n".join(h.proto.body for h in at.get("html"))
 
@@ -113,9 +117,9 @@ def test_user_text_in_cards_is_escaped(backend):
 
 def test_intro_plays_once_per_visit(backend):
     at = start_app(backend)
-    assert len(at.get("video")) == 1
+    assert intro_shown(at)
     at.run()  # any click reruns the script
-    assert len(at.get("video")) == 0
+    assert not intro_shown(at)
 
 
 # ---------- people ----------
@@ -306,13 +310,13 @@ def test_sign_in_screen_when_login_is_on_and_nobody_signed_in(backend):
 
 def test_refresh_after_the_intro_goes_straight_to_the_dashboard(backend):
     at = start_app(backend)
-    assert len(at.get("video")) == 1
+    assert intro_shown(at)
     assert at.query_params["intro"] == "seen"  # remembered in the address
 
     refreshed = AppTest.from_file(APP, default_timeout=30)  # a refresh is a new session
     refreshed.query_params["intro"] = "seen"
     refreshed.run()
-    assert len(refreshed.get("video")) == 0
+    assert not intro_shown(refreshed)
     assert not refreshed.exception
 
 
