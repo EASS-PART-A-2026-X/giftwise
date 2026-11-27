@@ -302,3 +302,25 @@ def test_sign_in_screen_when_login_is_on_and_nobody_signed_in(backend):
     assert at.button(key="sign-in").label == "Sign in with Google"
     assert len(at.tabs) == 0  # nothing of anyone's data
     assert not people.called  # and no backend call at all
+
+
+def test_refresh_after_the_intro_goes_straight_to_the_dashboard(backend):
+    at = start_app(backend)
+    assert len(at.get("video")) == 1
+    assert at.query_params["intro"] == "seen"  # remembered in the address
+
+    refreshed = AppTest.from_file(APP, default_timeout=30)  # a refresh is a new session
+    refreshed.query_params["intro"] = "seen"
+    refreshed.run()
+    assert len(refreshed.get("video")) == 0
+    assert not refreshed.exception
+
+
+def test_signed_in_user_never_sees_the_intro(backend, monkeypatch):
+    import auth
+
+    monkeypatch.setattr(auth, "login_enabled", lambda: True)
+    monkeypatch.setattr(auth, "current_user", lambda: {"id": "google:1", "name": "Dana"})
+    at = start_app(backend)
+    assert len(at.get("video")) == 0
+    assert "Dana" in at.caption[0].value

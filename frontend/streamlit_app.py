@@ -174,16 +174,22 @@ if not st.session_state.get("opened"):
     st.session_state["opened"] = True
     track("app_opened")
 
+user = auth.current_user()
+
 # The opening video plays once. After it, the address carries ?intro=seen, so a refresh
-# (a new Streamlit session) goes straight to the dashboard.
-if not st.session_state.get("intro_seen") and st.query_params.get("intro") != "seen":
+# (a new Streamlit session) goes straight on. A signed-in user never sees it again.
+signed_in = auth.login_enabled() and user is not None
+if (
+    not signed_in
+    and not st.session_state.get("intro_seen")
+    and st.query_params.get("intro") != "seen"
+):
     st.session_state["intro_seen"] = True
     st.query_params["intro"] = "seen"
     intro.show_intro()
 
 # ---------- who is this? ----------
 
-user = auth.current_user()
 if user is None:  # sign-in is on and nobody is signed in yet
     st.html(
         '<div style="text-align:center;padding:8px 0 4px">'
