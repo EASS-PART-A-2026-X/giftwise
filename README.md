@@ -29,14 +29,7 @@ browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (
 - `frontend/intro.py`: the opening video, shown once per visit
 - `frontend/background.py`: the winter-night picture behind the page, with snow, smoke, sparks and fire glow animated on top
 - `frontend/style.py`: bubbly iPhone-style buttons, icon tabs with hover labels (CSS only)
-- `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
-- `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
-- `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
 - `frontend/background.py`: the winter-night picture behind the page, with snow, smoke, sparks and fire glow animated on top
-- `frontend/style.py`: bubbly iPhone-style buttons, icon tabs with hover labels (CSS only)
-- `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
-- `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
-- `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
 
 Only the backend reads and writes the database. The frontend only calls the backend's HTTP API.
 
