@@ -326,5 +326,5 @@ def test_signed_in_user_never_sees_the_intro(backend, monkeypatch):
     monkeypatch.setattr(auth, "login_enabled", lambda: True)
     monkeypatch.setattr(auth, "current_user", lambda: {"id": "google:1", "name": "Dana"})
     at = start_app(backend)
-    assert len(at.get("video")) == 0
+    assert not intro_shown(at)
     assert "Dana" in at.caption[0].value
