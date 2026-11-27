@@ -8,13 +8,13 @@ EASS course product (Class X, HIT, 2026–2027). It grows in three stages:
 | Stage | Scope | Status |
 | --- | --- | --- |
 | EX1 | Backend: FastAPI + Pydantic + SQLite, tests, Docker | ✅ |
-| EX2 | Browser frontend (Streamlit) | planned |
+| EX2 | Browser frontend (Streamlit) | ✅ |
 | EX3 | AI service (Pydantic AI) for gift suggestions + Docker Compose | planned |
 
-## Architecture (EX1)
+## Architecture
 
 ```
-client (curl / browser at /docs) ──HTTP──▶ backend :8000 (FastAPI + Pydantic) ──▶ SQLite file
+browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (FastAPI + Pydantic) ──▶ SQLite file
 ```
 
 - `backend/app/models.py`: data models and validation rules (Pydantic / SQLModel)
@@ -22,7 +22,11 @@ client (curl / browser at /docs) ──HTTP──▶ backend :8000 (FastAPI + Py
 - `backend/app/birthdays.py`: birthday date logic (leap years, year wrap)
 - `backend/app/main.py`: HTTP endpoints
 
-Only the backend reads and writes the database.
+- `frontend/api.py`: the only frontend file that talks HTTP; turns backend errors into sentences
+- `frontend/streamlit_app.py`: the screens (Home dashboard, People, Add a person)
+- `frontend/intro.py`: the opening video, shown once per visit
+
+Only the backend reads and writes the database. The frontend only calls the backend's HTTP API.
 
 ## Requirements
 
@@ -39,6 +43,7 @@ variable before starting the service.
 | Service | Variable | Default | Meaning |
 | --- | --- | --- | --- |
 | backend | `DATABASE_URL` | `sqlite:///./data/app.db` | SQLite file location (relative to `backend/`) |
+| frontend | `BACKEND_URL` | `http://localhost:8000` | where the frontend finds the backend |
 
 ## Run locally
 
@@ -60,6 +65,33 @@ curl -s localhost:8000/health; echo
 ```
 
 Expected: `{"status":"ok"}`.
+
+### Run the frontend
+
+Keep the backend running. In a second terminal, from the repository root:
+
+```bash
+cd frontend
+uv sync
+uv run streamlit run streamlit_app.py
+```
+
+Open <http://localhost:8501>. A 7-second opening video plays once per visit ("Skip ›" bottom right),
+then the dashboard appears.
+
+What you can do there:
+
+- **Home**: counts (people, birthdays in the next 30 days, gifts still to buy) and the coming birthdays
+- **People**: open a person to edit or delete them, and add, edit or delete their gift ideas
+- **Add a person**: name is required; everything else is optional
+
+Error states, to check by hand:
+
+| Try this | You should see |
+| --- | --- |
+| Stop the backend (Ctrl+C), then reload the page | "Cannot reach the backend at http://localhost:8000. Start it (uv run fastapi dev in backend/) and reload the page." |
+| Add a person with an interest longer than 40 characters | "Please fix: interests: …" with the backend's rule |
+| A brand-new database | "No people yet. Add the first one in the 'Add a person' tab." |
 
 ## Run with Docker
 
@@ -86,6 +118,8 @@ To go back to the local run, remove the container first: `docker rm -f giftwise-
 
 ## Test
 
+### Backend
+
 From the repository root:
 
 ```bash
@@ -99,6 +133,33 @@ Expected: `92 passed`, `All checks passed!` and `... files already formatted`. E
 own temporary SQLite file and needs no running server. `tests/test_persistence.py` checks that
 data survives a restart; `tests/test_birthdays.py` pins "today" to a fixed date so results never
 drift.
+
+### Frontend
+
+From the repository root:
+
+```bash
+cd frontend
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
+
+Expected: `15 passed`, `All checks passed!` and `... files already formatted`. These need no running
+server: `tests/test_app.py` runs the page with Streamlit's `AppTest` and fakes the backend with
+`respx`, checking the exact JSON each form sends and every error message.
+`tests/test_boundary.py` checks that only `api.py` talks HTTP.
+
+One end-to-end test runs a real browser against both real services: it adds a person, reloads,
+finds them, and deletes them. Start the backend and the frontend (above), then, in a third terminal:
+
+```bash
+cd frontend
+uv run playwright install chromium   # first time only
+uv run pytest e2e
+```
+
+Expected: `1 passed`. It uses a unique name each run and deletes it at the end.
 
 ## API
 
@@ -147,14 +208,27 @@ curl -s localhost:8000/people/upcoming
   against stored values
 - A birthday on 29 February is celebrated on 28 February in non-leap years
 
+## Credits
+
+Opening video: "Santa sleigh" by doktorkleinmusic on
+[Pixabay](https://pixabay.com/videos/id-319696/), under the Pixabay Content License. Trimmed and sped
+up, no sound.
+
 ## AI-use note
 
 <!-- Write this section yourself, in your own words: which tools you used, what help you got,
      and which checks you ran to verify it. The course asks for this; it is short. -->
+### EX1 (backend)
 
 - **Tools:** Claude and Gemini
 - **Help received:** planning, code writing, tests, README
 - **How I verified it:** I ran the 92 tests, tried the API in /docs including invalid input that returned 422, built and ran the Docker image, and verified that data survives deleting the container. I also used an AI-written explanation of the codebase to study and understand every file before submitting.
+
+### EX2 (frontend)
+
+- **Tools:** Claude, ffmpeg (video editing)
+- **Help received:**  Claude wrote the Streamlit frontend (screens, the API client, the opening video) and the automated tests. I chose the design, the video and its timing.
+- **How I verified it:** I ran the 15 tests and the browser test (Playwright), and checked by hand: adding a person and a gift, the dashboard updating, the backend being down, and a 422 validation error. I found a bug myself (the page jumped back to Home and hid the error message), asked for a fix, and checked that it works.
 
 ## Open-source evidence
 
