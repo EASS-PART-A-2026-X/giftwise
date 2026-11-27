@@ -51,6 +51,10 @@ class Upcoming(TypedDict):
 class BackendError(Exception):
     """Something went wrong; str(error) is a message you can show to a user."""
 
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status  # the HTTP status, when the backend answered with an error
+
 
 class BackendUnavailable(BackendError):
     """Nothing reached the backend (refused, DNS, connect timeout): safe to retry."""
@@ -101,7 +105,7 @@ def _request(method: str, path: str, **kwargs) -> httpx.Response:
             "Reload the page and check before trying again."
         ) from exc
     if response.is_error:
-        raise BackendError(_friendly(response))
+        raise BackendError(_friendly(response), response.status_code)
     return response
 
 

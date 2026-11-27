@@ -24,6 +24,7 @@ browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (
 
 - `frontend/api.py`: the only frontend file that talks HTTP; turns backend errors into sentences
 - `frontend/streamlit_app.py`: the screens (Home dashboard, People, Add a person)
+- `frontend/analytics.py`: the only file that talks to PostHog (off without a key)
 - `frontend/cards.py`: HTML for the Home cards (tiles, next birthday, later this month)
 - `frontend/intro.py`: the opening video, shown once per visit
 - `frontend/background.py`: the winter-night picture behind the page, with snow, smoke, sparks and fire glow animated on top
@@ -55,6 +56,8 @@ variable before starting the service.
 | --- | --- | --- | --- |
 | backend | `DATABASE_URL` | `sqlite:///./data/app.db` | SQLite file location (relative to `backend/`) |
 | frontend | `BACKEND_URL` | `http://localhost:8000` | where the frontend finds the backend |
+| frontend | `POSTHOG_API_KEY` | empty (analytics off) | PostHog project key; never commit it |
+| frontend | `POSTHOG_HOST` | `https://us.i.posthog.com` | PostHog region (`https://eu.i.posthog.com` for EU) |
 
 ## Run locally
 
@@ -103,6 +106,42 @@ Error states, to check by hand:
 | Stop the backend (Ctrl+C), then reload the page | "Cannot reach the backend at http://localhost:8000. Start it (uv run fastapi dev in backend/) and reload the page." |
 | Add a person with an interest longer than 40 characters | "Please fix: interests: …" with the backend's rule |
 | A brand-new database | "No people yet. Add the first one in the 'Add a person' tab." |
+
+## Live demo
+
+- App: <https://giftwise.streamlit.app> (Streamlit Community Cloud)
+- API: <https://giftwise-api-sd3e.onrender.com/docs> (Render, free instance)
+
+Both deploy automatically on every push to `main`. The free backend sleeps after 15 minutes
+without visits, so the first page load after a break can take up to a minute. Its SQLite file
+is not kept between deploys, so treat the live data as a demo. There is no login yet: everyone
+sees the same list, so do not enter real people's details.
+
+How it is set up:
+
+| Service | Platform | Settings |
+| --- | --- | --- |
+| backend | Render web service | Docker, root directory `backend`, env `PORT=8000`, health check `/health` |
+| frontend | Streamlit Community Cloud | main file `frontend/streamlit_app.py`, Python 3.14, secrets `BACKEND_URL` and `POSTHOG_API_KEY` |
+
+Streamlit Cloud runs the app from the repository root, so it reads `.streamlit/config.toml` there;
+`frontend/tests/test_config.py` checks that it matches `frontend/.streamlit/config.toml`.
+
+## Analytics
+
+`frontend/analytics.py` sends product events to [PostHog](https://posthog.com) when
+`POSTHOG_API_KEY` is set. Each visit gets a random id; events carry no names or other personal
+data.
+
+| Event | When | Properties |
+| --- | --- | --- |
+| `app_opened` | a new visit | none |
+| `person_added` | a person is added | `relationship`, `has_birthday`, `interests` (count) |
+| `person_updated` / `person_deleted` | a person is saved / deleted | `has_birthday` / `gifts` (count) |
+| `gift_added` | a gift idea is added | `status`, `has_price` |
+| `gift_updated` | a gift is saved | `status_from`, `status_to`, `reaction` |
+| `gift_deleted` | a gift is deleted | `status` |
+| `error_shown` | an error message is shown | `kind`, `status` (HTTP code, if any) |
 
 ## Run with Docker
 
@@ -156,7 +195,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `20 passed`, `All checks passed!` and `... files already formatted`. These need no running
+Expected: `25 passed`, `All checks passed!` and `... files already formatted`. These need no running
 server: `tests/test_app.py` runs the page with Streamlit's `AppTest` and fakes the backend with
 `respx`, checking the exact JSON each form sends and every error message.
 `tests/test_boundary.py` checks that only `api.py` talks HTTP.

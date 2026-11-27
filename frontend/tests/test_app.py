@@ -224,3 +224,45 @@ def test_reaction_is_sent_only_for_a_given_gift(backend):
     at.button(key="save-gift-7").click().run()
     body = json.loads(patch.calls.last.request.content)
     assert (body["status"], body["reaction"]) == ("given", "loved")
+
+
+# ---------- analytics ----------
+
+
+@pytest.fixture
+def events(monkeypatch):
+    """Record analytics events instead of sending them."""
+    import analytics
+
+    sent = []
+    monkeypatch.setattr(
+        analytics, "track", lambda visitor, event, props: sent.append((event, props))
+    )
+    return sent
+
+
+def test_analytics_events_have_no_personal_data(backend, events):
+    backend.post("/people").mock(return_value=httpx.Response(201, json=NOA))
+    at = start_app(backend)
+    at.text_input(key="add-name").input("Noa")
+    at.button(key="add-submit").click().run()
+    names = [e for e, _ in events]
+    assert names[0] == "app_opened" and "person_added" in names
+    added = dict(events)["person_added"]
+    assert added == {"relationship": "friend", "has_birthday": True, "interests": 2}
+    assert "Noa" not in repr(events)  # never the name
+
+
+def test_errors_are_tracked_by_kind(backend, events):
+    detail = [{"loc": ["body", "name"], "msg": "too long"}]
+    backend.post("/people").mock(return_value=httpx.Response(422, json={"detail": detail}))
+    at = start_app(backend)
+    at.text_input(key="add-name").input("Noa")
+    at.button(key="add-submit").click().run()
+    assert ("error_shown", {"kind": "BackendError", "status": 422}) in events
+
+
+def test_analytics_is_off_without_a_key():
+    import analytics
+
+    assert not analytics.enabled()  # tests run without POSTHOG_API_KEY: nothing is sent

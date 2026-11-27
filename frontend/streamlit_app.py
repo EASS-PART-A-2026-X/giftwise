@@ -8,6 +8,7 @@ from datetime import date
 
 import streamlit as st
 
+import analytics
 import api
 import background
 import cards
@@ -43,6 +44,17 @@ def plain(text: str) -> str:
 def gift_line(gift: api.Gift) -> str:
     """One gift as Markdown: its status badge, then its title."""
     return f"{STATUS_BADGE[gift['status']]} {plain(gift['title'])}"
+
+
+def track(event: str, **properties) -> None:
+    """Record a product event for this visit (no personal data). See analytics.py."""
+    visitor = st.session_state.setdefault("visitor", analytics.new_visitor_id())
+    analytics.track(visitor, event, properties)
+
+
+def show_error(exc: api.BackendError) -> None:
+    st.error(str(exc))
+    track("error_shown", kind=type(exc).__name__, status=exc.status)
 
 
 def notify(message: str) -> None:
@@ -159,6 +171,7 @@ style.show_style()
 
 if not st.session_state.get("intro_seen"):
     st.session_state["intro_seen"] = True
+    track("app_opened")
     intro.show_intro()
 
 # ---------- load everything the page shows ----------
@@ -172,7 +185,7 @@ try:
         upcoming = api.upcoming_birthdays(UPCOMING_DAYS)
         gifts = {p["id"]: api.list_gifts(p["id"]) for p in people}
 except api.BackendError as exc:
-    st.error(str(exc))
+    show_error(exc)
     st.stop()  # nothing else on this page works without the backend
 
 st.html(
@@ -234,12 +247,14 @@ with people_tab:
                     try:
                         if save:
                             api.update_person(pid, changes)
+                            track("person_updated", has_birthday=bool(changes["birthday"]))
                             notify(f"Saved {plain(changes['name'])}.")
                         if delete:
                             api.delete_person(pid)
+                            track("person_deleted", gifts=len(gifts.get(pid, [])))
                             notify(f"Deleted {name} and their gifts.")
                     except api.BackendError as exc:
-                        st.error(str(exc))
+                        show_error(exc)
 
             st.markdown("**Gifts**")
             their_gifts = gifts.get(pid, [])
@@ -263,12 +278,19 @@ with people_tab:
                     try:
                         if save_gift:
                             api.update_gift(gid, gift_changes)
+                            track(
+                                "gift_updated",
+                                status_from=gift["status"],
+                                status_to=gift_changes["status"],
+                                reaction=gift_changes["reaction"],
+                            )
                             notify(f"Saved {plain(gift_changes['title'])}.")
                         if delete_gift:
                             api.delete_gift(gid)
+                            track("gift_deleted", status=gift["status"])
                             notify(f"Deleted {plain(gift['title'])}.")
                     except api.BackendError as exc:
-                        st.error(str(exc))
+                        show_error(exc)
 
             with st.form(f"add-gift-{pid}", clear_on_submit=True):
                 st.caption("Add a gift idea")
@@ -285,8 +307,11 @@ with people_tab:
                     try:
                         created = api.create_gift(pid, new_gift)
                     except api.BackendError as exc:
-                        st.error(str(exc))
+                        show_error(exc)
                     else:
+                        track(
+                            "gift_added", status=created["status"], has_price=bool(created["price"])
+                        )
                         notify(f"Added {plain(created['title'])} for {name}.")
 
 # ---------- Add a person ----------
@@ -302,6 +327,12 @@ with add, st.form("add", clear_on_submit=True):
         try:
             created = api.create_person(new_person)
         except api.BackendError as exc:
-            st.error(str(exc))
+            show_error(exc)
         else:
+            track(
+                "person_added",
+                relationship=created["relationship"],
+                has_birthday=bool(created["birthday"]),
+                interests=len(created["interests"]),
+            )
             notify(f"Added {plain(created['name'])}.")
