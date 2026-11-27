@@ -12,6 +12,7 @@ import streamlit as st
 import api
 import background
 import intro
+import style
 
 st.set_page_config(page_title="GiftWise", page_icon="🎁", layout="centered")
 
@@ -173,6 +174,7 @@ def gift_fields(key: str, gift: api.Gift | None = None) -> dict:
 # ---------- intro: once per visit ----------
 
 background.show_background()
+style.show_style()
 
 if not st.session_state.get("intro_seen"):
     st.session_state["intro_seen"] = True

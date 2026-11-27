@@ -26,7 +26,15 @@ browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (
 - `frontend/streamlit_app.py`: the screens (Home dashboard, People, Add a person)
 - `frontend/intro.py`: the opening video, shown once per visit
 - `frontend/background.py`: the animated pixel-art winter night behind the page (drawn in code)
+- `frontend/style.py`: bubbly iPhone-style buttons, pixel-art tab icons (CSS only)
+- `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
+- `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
+- `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
 - `frontend/background.py`: the animated pixel-art winter night behind the page (drawn in code)
+- `frontend/style.py`: bubbly iPhone-style buttons, pixel-art tab icons (CSS only)
+- `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
+- `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
+- `frontend/style.py`: bubbly iPhone-style buttons and tabs (CSS only)
 
 Only the backend reads and writes the database. The frontend only calls the backend's HTTP API.
 
@@ -147,7 +155,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `17 passed`, `All checks passed!` and `... files already formatted`. These need no running
+Expected: `18 passed`, `All checks passed!` and `... files already formatted`. These need no running
 server: `tests/test_app.py` runs the page with Streamlit's `AppTest` and fakes the backend with
 `respx`, checking the exact JSON each form sends and every error message.
 `tests/test_boundary.py` checks that only `api.py` talks HTTP.

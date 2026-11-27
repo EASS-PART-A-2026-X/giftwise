@@ -198,9 +198,9 @@ def scene_svg() -> str:
         f'<path d="M0 {GROUND - 10} Q60 {GROUND - 26} 130 {GROUND - 12} '
         f'T320 {GROUND - 14} V{H} H0Z" fill="#1c2a55"/>'
     )
-    parts += [pine(8, GROUND, 6), pine(98, GROUND, 5), pine(108, GROUND + 1, 3)]
+    parts += [pine(76, GROUND, 5), pine(86, GROUND + 1, 3)]
     parts += [pine(300, GROUND, 6), pine(314, GROUND + 1, 4), pine(226, GROUND, 4)]
-    parts.append(house(30))
+    parts.append(house(14))
     # snowy ground
     parts.append(rect(0, GROUND, W, H - GROUND, "#dfe7f2"))
     for x in range(0, W, 4):

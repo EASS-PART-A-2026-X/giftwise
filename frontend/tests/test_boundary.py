@@ -26,6 +26,7 @@ def test_page_only_uses_the_api_module():
         "intro",
         "streamlit",
         "string",
+        "style",
     }
 
 
@@ -35,6 +36,10 @@ def test_intro_does_no_io_but_reading_its_own_files():
 
 def test_background_does_no_io():
     assert imported_modules(ROOT / "background.py") <= {"base64", "random", "streamlit"}
+
+
+def test_style_is_only_css():
+    assert imported_modules(ROOT / "style.py") <= {"base64", "streamlit"}
 
 
 def test_only_api_imports_httpx():
