@@ -145,6 +145,9 @@ class PersonUpdate(SQLModel):
 
 class Person(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
+    # Who this person belongs to: the signed-in user's id from the X-User header.
+    # Never returned by the API (PersonRead leaves it out).
+    owner: str = Field(default="", index=True, max_length=255)
     name: str = Field(index=True)
     relationship: Relation
     birthday: date | None = None

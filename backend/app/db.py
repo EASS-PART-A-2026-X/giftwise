@@ -9,7 +9,7 @@ import os
 from collections.abc import Iterator
 from pathlib import Path
 
-from sqlalchemy import event
+from sqlalchemy import event, inspect, text
 from sqlmodel import Session, SQLModel, create_engine
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "app.db"
@@ -34,7 +34,23 @@ engine = make_engine(DATABASE_URL)
 
 
 def init_db(target=None) -> None:
-    SQLModel.metadata.create_all(target or engine)
+    target = target or engine
+    SQLModel.metadata.create_all(target)
+    add_owner_column(target)
+
+
+def add_owner_column(target) -> None:
+    """Databases made before sign-in existed have no person.owner column: add it.
+
+    Their people get owner '' and so belong to nobody: no signed-in user sees them.
+    """
+    columns = {c["name"] for c in inspect(target).get_columns("person")}
+    if "owner" not in columns:
+        with target.begin() as conn:
+            conn.execute(
+                text("ALTER TABLE person ADD COLUMN owner VARCHAR(255) NOT NULL DEFAULT ''")
+            )
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_person_owner ON person (owner)"))
 
 
 def get_session() -> Iterator[Session]:

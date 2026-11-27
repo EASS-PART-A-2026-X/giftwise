@@ -10,6 +10,7 @@ import streamlit as st
 
 import analytics
 import api
+import auth
 import background
 import cards
 import intro
@@ -174,6 +175,33 @@ if not st.session_state.get("intro_seen"):
     track("app_opened")
     intro.show_intro()
 
+# ---------- who is this? ----------
+
+user = auth.current_user()
+if user is None:  # sign-in is on and nobody is signed in yet
+    st.html(
+        '<div style="text-align:center;padding:8px 0 4px">'
+        '<div style="font:700 46px/1.1 Georgia,serif">'
+        '<span style="color:#c8102e">Gift</span><span style="color:#d4a017">Wise</span> 🎄</div>'
+        f'<div style="color:#5b6b60;margin:6px 0 22px">{intro.SLOGAN}</div>'
+        '<div style="font-size:17px;color:#1f2a24">Sign in to keep your own list of people, '
+        "birthdays and gift ideas.</div>"
+        '<div style="font-size:13px;color:#8a958e;margin-top:6px">'
+        "Only you can see your list.</div></div>"
+    )
+    st.button(
+        "Sign in with Google", key="sign-in", type="primary", width="stretch", on_click=auth.sign_in
+    )
+    if not st.session_state.get("sign_in_shown"):
+        st.session_state["sign_in_shown"] = True
+        track("sign_in_shown")
+    st.stop()
+
+uid = user["id"]  # passed to every backend call; the backend returns only this user's data
+if auth.login_enabled() and not st.session_state.get("signed_in_tracked"):
+    st.session_state["signed_in_tracked"] = True
+    track("signed_in")
+
 # ---------- load everything the page shows ----------
 
 if notice := st.session_state.pop("notice", None):
@@ -181,9 +209,9 @@ if notice := st.session_state.pop("notice", None):
 
 try:
     with st.spinner("Loading your people and gifts..."):
-        people = api.list_people()
-        upcoming = api.upcoming_birthdays(UPCOMING_DAYS)
-        gifts = {p["id"]: api.list_gifts(p["id"]) for p in people}
+        people = api.list_people(uid)
+        upcoming = api.upcoming_birthdays(uid, UPCOMING_DAYS)
+        gifts = {p["id"]: api.list_gifts(uid, p["id"]) for p in people}
 except api.BackendError as exc:
     show_error(exc)
     st.stop()  # nothing else on this page works without the backend
@@ -194,6 +222,11 @@ st.html(
     '<span style="color:#c8102e">Gift</span><span style="color:#d4a017">Wise</span> 🎄</div>'
     f'<div style="color:#5b6b60;margin-top:4px">{intro.SLOGAN}</div></div>'
 )
+
+if auth.login_enabled():
+    hello, out = st.columns([4, 1], vertical_alignment="center")
+    hello.caption(f"Signed in as {plain(user['name'])}")
+    out.button("Sign out", key="sign-out", width="stretch", on_click=auth.sign_out)
 
 home, people_tab, add = st.tabs(["Home", "People", "Add a person"], key="tab")
 
@@ -246,11 +279,11 @@ with people_tab:
                 else:
                     try:
                         if save:
-                            api.update_person(pid, changes)
+                            api.update_person(uid, pid, changes)
                             track("person_updated", has_birthday=bool(changes["birthday"]))
                             notify(f"Saved {plain(changes['name'])}.")
                         if delete:
-                            api.delete_person(pid)
+                            api.delete_person(uid, pid)
                             track("person_deleted", gifts=len(gifts.get(pid, [])))
                             notify(f"Deleted {name} and their gifts.")
                     except api.BackendError as exc:
@@ -277,7 +310,7 @@ with people_tab:
                     )
                     try:
                         if save_gift:
-                            api.update_gift(gid, gift_changes)
+                            api.update_gift(uid, gid, gift_changes)
                             track(
                                 "gift_updated",
                                 status_from=gift["status"],
@@ -286,7 +319,7 @@ with people_tab:
                             )
                             notify(f"Saved {plain(gift_changes['title'])}.")
                         if delete_gift:
-                            api.delete_gift(gid)
+                            api.delete_gift(uid, gid)
                             track("gift_deleted", status=gift["status"])
                             notify(f"Deleted {plain(gift['title'])}.")
                     except api.BackendError as exc:
@@ -305,7 +338,7 @@ with people_tab:
                     st.warning("Give the gift a name before saving.")
                 elif submitted:
                     try:
-                        created = api.create_gift(pid, new_gift)
+                        created = api.create_gift(uid, pid, new_gift)
                     except api.BackendError as exc:
                         show_error(exc)
                     else:
@@ -325,7 +358,7 @@ with add, st.form("add", clear_on_submit=True):
         st.warning("Give the person a name before saving.")
     elif submitted:
         try:
-            created = api.create_person(new_person)
+            created = api.create_person(uid, new_person)
         except api.BackendError as exc:
             show_error(exc)
         else:

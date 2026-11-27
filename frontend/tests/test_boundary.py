@@ -21,6 +21,7 @@ def test_page_only_uses_the_api_module():
     assert imported_modules(ROOT / "streamlit_app.py") <= {
         "analytics",
         "api",
+        "auth",
         "background",
         "cards",
         "datetime",
@@ -51,6 +52,10 @@ def test_cards_only_build_html():
 def test_only_analytics_imports_posthog():
     users = {p.name for p in ROOT.glob("*.py") if "posthog" in imported_modules(p)}
     assert users == {"analytics.py"}
+
+
+def test_auth_only_uses_streamlit():
+    assert imported_modules(ROOT / "auth.py") <= {"os", "streamlit", "typing"}
 
 
 def test_only_api_imports_httpx():

@@ -1,10 +1,12 @@
 """GiftWise backend: people, their gifts, and upcoming birthdays."""
 
+import os
+import secrets
 from contextlib import asynccontextmanager
 from datetime import date
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Path, Query, Response, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Path, Query, Response, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from sqlmodel import Session, SQLModel, col, select
@@ -47,20 +49,53 @@ def get_today() -> date:
 
 TodayDep = Annotated[date, Depends(get_today)]
 
+# ---------- who is asking ----------
+#
+# The frontend signs users in (Google) and sends the user's id in the X-User header.
+# The backend is on the public internet, so it only trusts that header from a caller that
+# also knows API_TOKEN (the frontend). Without API_TOKEN set (local runs, tests) the
+# token is not checked.
+
+API_TOKEN = os.getenv("API_TOKEN", "")
+
+
+def check_api_token(authorization: Annotated[str | None, Header()] = None) -> None:
+    if API_TOKEN and not secrets.compare_digest(authorization or "", f"Bearer {API_TOKEN}"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing or wrong API token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+def get_owner(
+    _: Annotated[None, Depends(check_api_token)],
+    x_user: Annotated[
+        str,
+        Header(min_length=1, max_length=255, pattern=r"\S", description="The signed-in user's id"),
+    ],
+) -> str:
+    return x_user.strip()
+
+
+OwnerDep = Annotated[str, Depends(get_owner)]
+
 
 # ---------- helpers ----------
 
 
-def get_person_or_404(session: Session, person_id: int) -> Person:
+def get_person_or_404(session: Session, person_id: int, owner: str) -> Person:
+    """The person, if it exists AND belongs to this user. Someone else's person is a 404,
+    so ids of other users' data cannot even be confirmed."""
     person = session.get(Person, person_id)
-    if person is None:
+    if person is None or person.owner != owner:
         raise HTTPException(status_code=404, detail="Person not found")
     return person
 
 
-def get_gift_or_404(session: Session, gift_id: int) -> Gift:
+def get_gift_or_404(session: Session, gift_id: int, owner: str) -> Gift:
     gift = session.get(Gift, gift_id)
-    if gift is None:
+    if gift is None or session.get(Person, gift.person_id).owner != owner:
         raise HTTPException(status_code=404, detail="Gift not found")
     return gift
 
@@ -99,17 +134,18 @@ def health() -> dict[str, str]:
 
 
 @app.post("/people", response_model=PersonRead, status_code=status.HTTP_201_CREATED)
-def create_person(data: PersonCreate, session: SessionDep) -> Person:
-    return save(session, Person.model_validate(data))
+def create_person(data: PersonCreate, session: SessionDep, owner: OwnerDep) -> Person:
+    return save(session, Person.model_validate(data, update={"owner": owner}))
 
 
 @app.get("/people", response_model=list[PersonRead])
 def list_people(
     session: SessionDep,
+    owner: OwnerDep,
     q: Annotated[str | None, Query(max_length=100, description="Part of the name")] = None,
     relationship: Relation | None = None,
 ) -> list[Person]:
-    query = select(Person)
+    query = select(Person).where(Person.owner == owner)
     if q and q.strip():
         query = query.where(col(Person.name).ilike(f"%{q.strip()}%"))
     if relationship is not None:
@@ -120,11 +156,14 @@ def list_people(
 @app.get("/people/upcoming", response_model=list[UpcomingBirthday])
 def upcoming_birthdays(
     session: SessionDep,
+    owner: OwnerDep,
     today: TodayDep,
     days: Annotated[int, Query(ge=1, le=366)] = 30,
 ) -> list[UpcomingBirthday]:
     """Birthdays from today through `days` days ahead, soonest first."""
-    people = session.exec(select(Person).where(col(Person.birthday).is_not(None))).all()
+    people = session.exec(
+        select(Person).where(Person.owner == owner, col(Person.birthday).is_not(None))
+    ).all()
     result = []
     for person in people:
         upcoming = next_birthday(person.birthday, today)
@@ -142,13 +181,15 @@ def upcoming_birthdays(
 
 
 @app.get("/people/{person_id}", response_model=PersonRead)
-def get_person(person_id: IdPath, session: SessionDep) -> Person:
-    return get_person_or_404(session, person_id)
+def get_person(person_id: IdPath, session: SessionDep, owner: OwnerDep) -> Person:
+    return get_person_or_404(session, person_id, owner)
 
 
 @app.patch("/people/{person_id}", response_model=PersonRead)
-def update_person(person_id: IdPath, data: PersonUpdate, session: SessionDep) -> Person:
-    person = get_person_or_404(session, person_id)
+def update_person(
+    person_id: IdPath, data: PersonUpdate, session: SessionDep, owner: OwnerDep
+) -> Person:
+    person = get_person_or_404(session, person_id, owner)
     checked = merge_and_validate(person, data, PersonCreate)
     person.sqlmodel_update(checked.model_dump())
     person.updated_at = utcnow()
@@ -156,9 +197,9 @@ def update_person(person_id: IdPath, data: PersonUpdate, session: SessionDep) ->
 
 
 @app.delete("/people/{person_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_person(person_id: IdPath, session: SessionDep) -> Response:
+def delete_person(person_id: IdPath, session: SessionDep, owner: OwnerDep) -> Response:
     """Deletes the person and all of their gifts."""
-    session.delete(get_person_or_404(session, person_id))
+    session.delete(get_person_or_404(session, person_id, owner))
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -167,8 +208,8 @@ def delete_person(person_id: IdPath, session: SessionDep) -> Response:
 
 
 @app.post("/people/{person_id}/gifts", response_model=GiftRead, status_code=status.HTTP_201_CREATED)
-def create_gift(person_id: IdPath, data: GiftCreate, session: SessionDep) -> Gift:
-    get_person_or_404(session, person_id)
+def create_gift(person_id: IdPath, data: GiftCreate, session: SessionDep, owner: OwnerDep) -> Gift:
+    get_person_or_404(session, person_id, owner)
     return save(session, Gift.model_validate(data, update={"person_id": person_id}))
 
 
@@ -176,9 +217,10 @@ def create_gift(person_id: IdPath, data: GiftCreate, session: SessionDep) -> Gif
 def list_gifts(
     person_id: IdPath,
     session: SessionDep,
+    owner: OwnerDep,
     status_filter: Annotated[GiftStatus | None, Query(alias="status")] = None,
 ) -> list[Gift]:
-    get_person_or_404(session, person_id)
+    get_person_or_404(session, person_id, owner)
     query = select(Gift).where(Gift.person_id == person_id)
     if status_filter is not None:
         query = query.where(Gift.status == status_filter)
@@ -187,13 +229,13 @@ def list_gifts(
 
 
 @app.get("/gifts/{gift_id}", response_model=GiftRead)
-def get_gift(gift_id: IdPath, session: SessionDep) -> Gift:
-    return get_gift_or_404(session, gift_id)
+def get_gift(gift_id: IdPath, session: SessionDep, owner: OwnerDep) -> Gift:
+    return get_gift_or_404(session, gift_id, owner)
 
 
 @app.patch("/gifts/{gift_id}", response_model=GiftRead)
-def update_gift(gift_id: IdPath, data: GiftUpdate, session: SessionDep) -> Gift:
-    gift = get_gift_or_404(session, gift_id)
+def update_gift(gift_id: IdPath, data: GiftUpdate, session: SessionDep, owner: OwnerDep) -> Gift:
+    gift = get_gift_or_404(session, gift_id, owner)
     checked = merge_and_validate(gift, data, GiftCreate)
     gift.sqlmodel_update(checked.model_dump())
     gift.updated_at = utcnow()
@@ -201,7 +243,7 @@ def update_gift(gift_id: IdPath, data: GiftUpdate, session: SessionDep) -> Gift:
 
 
 @app.delete("/gifts/{gift_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_gift(gift_id: IdPath, session: SessionDep) -> Response:
-    session.delete(get_gift_or_404(session, gift_id))
+def delete_gift(gift_id: IdPath, session: SessionDep, owner: OwnerDep) -> Response:
+    session.delete(get_gift_or_404(session, gift_id, owner))
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

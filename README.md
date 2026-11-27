@@ -25,6 +25,7 @@ browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (
 - `frontend/api.py`: the only frontend file that talks HTTP; turns backend errors into sentences
 - `frontend/streamlit_app.py`: the screens (Home dashboard, People, Add a person)
 - `frontend/analytics.py`: the only file that talks to PostHog (off without a key)
+- `frontend/auth.py`: who the user is (Google sign-in via `st.login`, or one local user)
 - `frontend/cards.py`: HTML for the Home cards (tiles, next birthday, later this month)
 - `frontend/intro.py`: the opening video, shown once per visit
 - `frontend/background.py`: the winter-night picture behind the page, with snow, smoke, sparks and fire glow animated on top
@@ -55,6 +56,8 @@ variable before starting the service.
 | Service | Variable | Default | Meaning |
 | --- | --- | --- | --- |
 | backend | `DATABASE_URL` | `sqlite:///./data/app.db` | SQLite file location (relative to `backend/`) |
+| backend + frontend | `API_TOKEN` | empty (not checked) | shared secret: the backend only answers a frontend that sends it; must be the same in both |
+| frontend | `LOCAL_USER` | `local` | the user id when sign-in is off (local runs) |
 | frontend | `BACKEND_URL` | `http://localhost:8000` | where the frontend finds the backend |
 | frontend | `POSTHOG_API_KEY` | empty (analytics off) | PostHog project key; never commit it |
 | frontend | `POSTHOG_HOST` | `https://us.i.posthog.com` | PostHog region (`https://eu.i.posthog.com` for EU) |
@@ -114,15 +117,14 @@ Error states, to check by hand:
 
 Both deploy automatically on every push to `main`. The free backend sleeps after 15 minutes
 without visits, so the first page load after a break can take up to a minute. Its SQLite file
-is not kept between deploys, so treat the live data as a demo. There is no login yet: everyone
-sees the same list, so do not enter real people's details.
+is not kept between deploys, so treat the live data as a demo.
 
 How it is set up:
 
 | Service | Platform | Settings |
 | --- | --- | --- |
-| backend | Render web service | Docker, root directory `backend`, env `PORT=8000`, health check `/health` |
-| frontend | Streamlit Community Cloud | main file `frontend/streamlit_app.py`, Python 3.14, secrets `BACKEND_URL` and `POSTHOG_API_KEY` |
+| backend | Render web service | Docker, root directory `backend`, env `PORT=8000` and `API_TOKEN`, health check `/health` |
+| frontend | Streamlit Community Cloud | main file `frontend/streamlit_app.py`, Python 3.14, secrets `BACKEND_URL`, `API_TOKEN`, `POSTHOG_API_KEY` and `[auth]` (see Sign-in) |
 
 Streamlit Cloud runs the app from the repository root, so it reads `.streamlit/config.toml` there;
 `frontend/tests/test_config.py` checks that it matches `frontend/.streamlit/config.toml`.
@@ -142,6 +144,54 @@ data.
 | `gift_updated` | a gift is saved | `status_from`, `status_to`, `reaction` |
 | `gift_deleted` | a gift is deleted | `status` |
 | `error_shown` | an error message is shown | `kind`, `status` (HTTP code, if any) |
+| `sign_in_shown` / `signed_in` | the sign-in screen is shown / a user is signed in | none |
+
+## Sign-in
+
+Each user signs in with Google and sees only their own people and gifts.
+
+- The frontend signs users in with `st.login()` (`frontend/auth.py`) and sends the user's id
+  (Google's stable `sub`, as `google:<sub>`) in the `X-User` header of every backend call.
+  Names and emails are never sent to the backend.
+- The backend stores that id as each person's `owner` and filters every query by it.
+  Someone else's person or gift answers 404, as if it did not exist.
+- The backend is public, so it trusts `X-User` only from a caller that also sends
+  `Authorization: Bearer <API_TOKEN>`: the frontend. Set the same `API_TOKEN` on both.
+- Without an `[auth]` section in Streamlit secrets, sign-in is off and everyone is the one
+  local user (`LOCAL_USER`). This is how local runs and the tests work. The deployed app must
+  have `[auth]`.
+- Databases from before sign-in get the `owner` column on startup; their old rows belong to
+  nobody and no longer show.
+
+### Set it up
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project, configure the
+   OAuth consent screen (External, then publish it), and create an OAuth client of type
+   "Web application" with these authorized redirect URIs:
+   `https://giftwise.streamlit.app/oauth2callback` and `http://localhost:8501/oauth2callback`.
+2. Make a random token: `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`.
+   Run it twice: one value for `API_TOKEN`, one for `cookie_secret`.
+3. Render, backend service, Environment: add `API_TOKEN`.
+4. Streamlit Cloud, app Settings, Secrets (top-level keys first, then the `[auth]` table):
+
+   ```toml
+   BACKEND_URL = "https://giftwise-api-sd3e.onrender.com"
+   API_TOKEN = "<the same token as on Render>"
+   POSTHOG_API_KEY = "phc_..."
+   POSTHOG_HOST = "https://us.i.posthog.com"
+
+   [auth]
+   redirect_uri = "https://giftwise.streamlit.app/oauth2callback"
+   cookie_secret = "<another random token>"
+   client_id = "<from Google>"
+   client_secret = "<from Google>"
+   server_metadata_url = "https://accounts.google.com/.well-known/openid-configuration"
+   ```
+
+   Then reboot the app. To try sign-in locally, put the same `[auth]` table (with the
+   localhost `redirect_uri`) in `.streamlit/secrets.toml` at the repository root, and run
+   `uv run --project frontend streamlit run frontend/streamlit_app.py` from the root.
+   Both secrets files are in `.gitignore`.
 
 ## Run with Docker
 
@@ -179,7 +229,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `92 passed`, `All checks passed!` and `... files already formatted`. Each test uses its
+Expected: `104 passed`, `All checks passed!` and `... files already formatted`. Each test uses its
 own temporary SQLite file and needs no running server. `tests/test_persistence.py` checks that
 data survives a restart; `tests/test_birthdays.py` pins "today" to a fixed date so results never
 drift.
@@ -195,7 +245,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `25 passed`, `All checks passed!` and `... files already formatted`. These need no running
+Expected: `30 passed`, `All checks passed!` and `... files already formatted`. These need no running
 server: `tests/test_app.py` runs the page with Streamlit's `AppTest` and fakes the backend with
 `respx`, checking the exact JSON each form sends and every error message.
 `tests/test_boundary.py` checks that only `api.py` talks HTTP.
@@ -212,6 +262,9 @@ uv run pytest e2e
 Expected: `1 passed`. It uses a unique name each run and deletes it at the end.
 
 ## API
+
+Every path except `/health` needs an `X-User` header (the user's id; 422 without it). When the
+backend has `API_TOKEN` set, it also needs `Authorization: Bearer <API_TOKEN>` (401 without it).
 
 | Method | Path | Success | Errors |
 | --- | --- | --- | --- |
@@ -232,15 +285,15 @@ Examples:
 
 ```bash
 # add a person
-curl -s -X POST localhost:8000/people -H 'Content-Type: application/json' \
+curl -s -X POST localhost:8000/people -H 'X-User: me' -H 'Content-Type: application/json' \
   -d '{"name": "Noa", "relationship": "friend", "birthday": "1998-11-13", "interests": ["yoga", "coffee"], "default_budget": 200}'
 
 # add a gift idea for person 1
-curl -s -X POST localhost:8000/people/1/gifts -H 'Content-Type: application/json' \
+curl -s -X POST localhost:8000/people/1/gifts -H 'X-User: me' -H 'Content-Type: application/json' \
   -d '{"title": "Cork yoga mat", "price": 150}'
 
 # whose birthday is in the next 30 days?
-curl -s localhost:8000/people/upcoming
+curl -s -H 'X-User: me' localhost:8000/people/upcoming
 ```
 
 ### Validation rules

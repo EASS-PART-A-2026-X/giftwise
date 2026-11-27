@@ -266,3 +266,39 @@ def test_analytics_is_off_without_a_key():
     import analytics
 
     assert not analytics.enabled()  # tests run without POSTHOG_API_KEY: nothing is sent
+
+
+# ---------- users and sign-in ----------
+
+
+def test_every_call_says_who_the_user_is(backend):
+    at = start_app(backend, [NOA], gifts={1: [YOGA_MAT]})
+    assert not at.exception
+    sent = [call.request for call in backend.calls]
+    assert sent and all(r.headers["X-User"] == "local" for r in sent)
+    assert all("Authorization" not in r.headers for r in sent)  # no token set in tests
+
+
+def test_api_token_is_sent_when_set(backend, monkeypatch):
+    import api
+
+    monkeypatch.setattr(api, "API_TOKEN", "s3cret")
+    start_app(backend)
+    assert backend.calls.last.request.headers["Authorization"] == "Bearer s3cret"
+
+
+def test_wrong_token_is_explained(backend):
+    backend.get("/people").mock(return_value=httpx.Response(401, json={"detail": "no"}))
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert "API_TOKEN" in at.error[0].value
+
+
+def test_sign_in_screen_when_login_is_on_and_nobody_signed_in(backend):
+    people = backend.get("/people").mock(return_value=httpx.Response(200, json=[]))
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.secrets["auth"] = {"redirect_uri": "http://localhost:8501/oauth2callback"}
+    at.run()
+    assert not at.exception
+    assert at.button(key="sign-in").label == "Sign in with Google"
+    assert len(at.tabs) == 0  # nothing of anyone's data
+    assert not people.called  # and no backend call at all

@@ -31,7 +31,7 @@ def client_for(db_url: str, today: date = TODAY) -> Iterator[TestClient]:
     real_init_db = app_main.init_db
     app_main.init_db = lambda: init_db(engine)
     try:
-        with TestClient(app) as test_client:
+        with TestClient(app, headers={"X-User": "user-a"}) as test_client:
             yield test_client
     finally:
         app_main.init_db = real_init_db

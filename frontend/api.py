@@ -1,4 +1,10 @@
-"""Every HTTP call to the GiftWise backend lives here. The UI never sees httpx."""
+"""Every HTTP call to the GiftWise backend lives here. The UI never sees httpx.
+
+Every call takes `user`: the signed-in user's id, sent as the X-User header, so the
+backend returns only that user's data. It is a parameter on purpose: Streamlit serves
+all visitors from one Python process, so a module-level "current user" would leak
+between them.
+"""
 
 import os
 from typing import Any, TypedDict
@@ -6,6 +12,7 @@ from typing import Any, TypedDict
 import httpx
 
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
+API_TOKEN = os.getenv("API_TOKEN", "")  # proves to the backend that this is our frontend
 TIMEOUT = httpx.Timeout(10.0, connect=2.0)
 NOT_SENT = (httpx.ConnectError, httpx.ConnectTimeout, httpx.UnsupportedProtocol)
 
@@ -79,6 +86,11 @@ def _friendly(response: httpx.Response) -> str:
             if isinstance(detail, str):
                 return f"Please fix: {detail}"
             return "Please fix: " + "; ".join(_field_problem(err) for err in detail)
+        case 401:
+            return (
+                "The backend refused this app: API_TOKEN differs between the frontend and "
+                "the backend. Check both settings."
+            )
         case 404:
             what = response.json().get("detail", "That item was not found")
             return f"{what}: it may have been deleted. Reload the page."
@@ -86,8 +98,12 @@ def _friendly(response: httpx.Response) -> str:
             return f"The backend failed ({code}). Check its logs."
 
 
-def _request(method: str, path: str, **kwargs) -> httpx.Response:
+def _request(method: str, path: str, user: str, **kwargs) -> httpx.Response:
     kwargs.setdefault("timeout", TIMEOUT)
+    headers = {"X-User": user}
+    if API_TOKEN:
+        headers["Authorization"] = f"Bearer {API_TOKEN}"
+    kwargs["headers"] = headers
     try:
         response = httpx.request(method, f"{BACKEND_URL}{path}", **kwargs)
     except NOT_SENT as exc:  # refused, DNS, connect timeout, URL without http://
@@ -121,40 +137,40 @@ def _json(response: httpx.Response) -> Any:
 # ---------- people ----------
 
 
-def list_people() -> list[Person]:
-    return _json(_request("GET", "/people"))
+def list_people(user: str) -> list[Person]:
+    return _json(_request("GET", "/people", user))
 
 
-def upcoming_birthdays(days: int = 30) -> list[Upcoming]:
-    return _json(_request("GET", "/people/upcoming", params={"days": days}))
+def upcoming_birthdays(user: str, days: int = 30) -> list[Upcoming]:
+    return _json(_request("GET", "/people/upcoming", user, params={"days": days}))
 
 
-def create_person(person: dict) -> Person:
-    return _json(_request("POST", "/people", json=person))
+def create_person(user: str, person: dict) -> Person:
+    return _json(_request("POST", "/people", user, json=person))
 
 
-def update_person(person_id: int, changes: dict) -> Person:
-    return _json(_request("PATCH", f"/people/{person_id}", json=changes))
+def update_person(user: str, person_id: int, changes: dict) -> Person:
+    return _json(_request("PATCH", f"/people/{person_id}", user, json=changes))
 
 
-def delete_person(person_id: int) -> None:
-    _request("DELETE", f"/people/{person_id}")
+def delete_person(user: str, person_id: int) -> None:
+    _request("DELETE", f"/people/{person_id}", user)
 
 
 # ---------- gifts ----------
 
 
-def list_gifts(person_id: int) -> list[Gift]:
-    return _json(_request("GET", f"/people/{person_id}/gifts"))
+def list_gifts(user: str, person_id: int) -> list[Gift]:
+    return _json(_request("GET", f"/people/{person_id}/gifts", user))
 
 
-def create_gift(person_id: int, gift: dict) -> Gift:
-    return _json(_request("POST", f"/people/{person_id}/gifts", json=gift))
+def create_gift(user: str, person_id: int, gift: dict) -> Gift:
+    return _json(_request("POST", f"/people/{person_id}/gifts", user, json=gift))
 
 
-def update_gift(gift_id: int, changes: dict) -> Gift:
-    return _json(_request("PATCH", f"/gifts/{gift_id}", json=changes))
+def update_gift(user: str, gift_id: int, changes: dict) -> Gift:
+    return _json(_request("PATCH", f"/gifts/{gift_id}", user, json=changes))
 
 
-def delete_gift(gift_id: int) -> None:
-    _request("DELETE", f"/gifts/{gift_id}")
+def delete_gift(user: str, gift_id: int) -> None:
+    _request("DELETE", f"/gifts/{gift_id}", user)
