@@ -170,9 +170,15 @@ def gift_fields(key: str, gift: api.Gift | None = None) -> dict:
 background.show_background()
 style.show_style()
 
-if not st.session_state.get("intro_seen"):
-    st.session_state["intro_seen"] = True
+if not st.session_state.get("opened"):
+    st.session_state["opened"] = True
     track("app_opened")
+
+# The opening video plays once. After it, the address carries ?intro=seen, so a refresh
+# (a new Streamlit session) goes straight to the dashboard.
+if not st.session_state.get("intro_seen") and st.query_params.get("intro") != "seen":
+    st.session_state["intro_seen"] = True
+    st.query_params["intro"] = "seen"
     intro.show_intro()
 
 # ---------- who is this? ----------

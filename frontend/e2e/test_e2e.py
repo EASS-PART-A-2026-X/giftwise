@@ -7,14 +7,18 @@ import os
 import re
 import uuid
 
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, TimeoutError, expect
 
 URL = os.getenv("FRONTEND_URL", "http://localhost:8501")
 
 
 def open_app(page: Page) -> None:
     page.goto(URL)
-    page.get_by_text("Skip ›").click()  # the intro would hide the page for 7 s
+    skip = page.get_by_text("Skip ›")
+    try:  # the intro plays on the first visit only; a reload goes straight on
+        skip.click(timeout=3_000)
+    except TimeoutError:
+        pass
     expect(page.get_by_role("tab", name="Home")).to_be_visible(timeout=15_000)
 
 
