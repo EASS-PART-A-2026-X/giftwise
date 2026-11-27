@@ -30,6 +30,7 @@ browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (
 - `frontend/insights.py`: money spent, budgets, the get-started checklist, share text (pure functions)
 - `frontend/calendar_ics.py`: birthday reminders as an `.ics` file for Google / Apple / Outlook calendar
 - `frontend/sample.py`: three sample people, so a new user can try the app in one click
+- `frontend/privacy.py`: the privacy policy, at `/?page=privacy` (Google sign-in links to it)
 - `frontend/intro.py`: the opening video, shown once per visit
 - `frontend/background.py`: the winter-night picture behind the page, with snow, smoke, sparks and fire glow animated on top
 - `frontend/style.py`: bubbly buttons, icon navigation with hover labels, a bottom tab bar and round + button on phones (CSS only)
@@ -249,7 +250,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `54 passed`, `All checks passed!` and `... files already formatted`. These need no running
+Expected: `55 passed`, `All checks passed!` and `... files already formatted`. These need no running
 server: `tests/test_app.py` runs the page with Streamlit's `AppTest` and fakes the backend with
 `respx`, checking the exact JSON each form sends, every error message, navigation and Undo.
 `tests/test_helpers.py` checks the money sums, the calendar file and the sample data.

@@ -508,3 +508,16 @@ def test_signed_in_user_never_sees_the_intro(backend, monkeypatch):
     at = start_app(backend)
     assert not intro_shown(at)
     assert "Dana" in at.caption[0].value
+
+
+def test_privacy_policy_is_open_to_everyone(backend):
+    people = backend.get("/people").mock(return_value=httpx.Response(200, json=[]))
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.secrets["auth"] = {"redirect_uri": "http://localhost:8501/oauth2callback"}
+    at.query_params["page"] = "privacy"
+    at.run()
+    assert not at.exception
+    assert "Privacy policy" in at.markdown[0].value
+    assert not has_button(at, "sign-in")  # no sign-in needed to read it
+    assert not intro_shown(at)
+    assert not people.called

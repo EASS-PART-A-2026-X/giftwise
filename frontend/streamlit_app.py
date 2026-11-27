@@ -18,6 +18,7 @@ import calendar_ics
 import cards
 import insights
 import intro
+import privacy
 import sample
 import style
 
@@ -246,6 +247,12 @@ def add_sample_data(uid: str) -> None:
 
 background.show_background()
 style.show_style()
+
+# The privacy policy has its own address, open to everyone (Google sign-in links to it).
+if st.query_params.get("page") == "privacy":
+    st.markdown(privacy.POLICY)
+    st.link_button("← Back to GiftWise", "/?intro=seen")
+    st.stop()
 
 if not st.session_state.get("opened"):
     st.session_state["opened"] = True

@@ -29,6 +29,7 @@ def test_page_only_uses_the_api_module():
         "html",
         "insights",
         "intro",
+        "privacy",
         "sample",
         "streamlit",
         "string",
@@ -62,6 +63,7 @@ def test_helpers_are_pure():
     assert imported_modules(ROOT / "insights.py") <= {"api", "datetime", "urllib"}
     assert imported_modules(ROOT / "calendar_ics.py") <= {"datetime"}
     assert imported_modules(ROOT / "sample.py") <= {"datetime"}
+    assert imported_modules(ROOT / "privacy.py") == set()
 
 
 def test_only_analytics_imports_posthog():
