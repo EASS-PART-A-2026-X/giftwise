@@ -10,7 +10,7 @@ import streamlit as st
 SPRING = "cubic-bezier(.34, 1.56, .64, 1)"  # overshoots a little: the "bounce" back
 
 FONTS = (
-    "https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900"
+    "https://fonts.googleapis.com/css2?family=Archivo+Black"
     "&family=DM+Mono:wght@500&family=Instrument+Serif:ital@1&display=swap"
 )
 
@@ -253,7 +253,7 @@ a[data-testid^="stBaseLinkButton"]:active { transform: scale(0.94); }
     .gw-ico { width: 36px; height: 36px; font-size: 20px; border-radius: 11px; }
     .gw-n { font-size: 22px; }
     .gw-l { font-size: 11px; white-space: normal; }
-    .gw-title { font-size: 44px !important; }
+    .gw-title { font-size: 38px !important; }
     .gw-title img { width: 42px; height: 28px; }
 }
 
@@ -464,7 +464,7 @@ a[data-testid^="stBaseLinkButton"]:active { transform: scale(0.94); }
 .gw-sprig { flex: none; }
 .gw-title {
     display: flex; align-items: center; justify-content: center; gap: 10px;
-    font: 900 56px/1 "Big Shoulders Display", Impact, sans-serif; letter-spacing: 1px;
+    font: 400 54px/1 "Archivo Black", "Arial Black", sans-serif; letter-spacing: -1px;
     color: #2A1D14;
 }
 .gw-title b { font-weight: inherit; }
@@ -473,8 +473,8 @@ a[data-testid^="stBaseLinkButton"]:active { transform: scale(0.94); }
     font: italic 21px/1.3 "Instrument Serif", Georgia, serif; color: #6B5A45 !important;
 }
 [data-testid="stHeading"] h2, [data-testid="stHeading"] h3 {
-    font-family: "Big Shoulders Display", Impact, sans-serif !important;
-    font-weight: 900 !important; text-transform: uppercase; letter-spacing: .5px;
+    font-family: "Archivo Black", "Arial Black", sans-serif !important;
+    font-weight: 400 !important; text-transform: uppercase; letter-spacing: 0;
     color: #2A1D14;
 }
 
@@ -507,9 +507,9 @@ button[data-testid^="stBaseButton"]:focus-visible { outline-color: #D9A441 !impo
     .st-key-page { background: #FBF6EA; border-top: 3px solid #8E2B22; }
     .gw-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
     .gw-l { font-size: 9.5px; letter-spacing: .3px; white-space: normal; }
-    .gw-n { font-size: 28px; }
-    .gw-name { font-size: 34px; }
-    .gw-count { font-size: 36px; white-space: nowrap; }
+    .gw-n { font-size: 24px; }
+    .gw-name { font-size: 30px; }
+    .gw-count { font-size: 30px; white-space: nowrap; }
     .gw-sub { font-size: 12px; }
 }
 
@@ -519,7 +519,7 @@ button[data-testid^="stBaseButton"]:focus-visible { outline-color: #D9A441 !impo
 .gw-t2 { background: #F2E3BF; }
 .gw-t3 { background: #DDE6D3; }
 .gw-ico { border-radius: 10px; background: #FBF6EA; box-shadow: none; }
-.gw-n { font: 900 36px/1 "Big Shoulders Display", Impact, sans-serif; color: #2A1D14; }
+.gw-n { font: 400 36px/1 "Archivo Black", "Arial Black", sans-serif; color: #2A1D14; }
 .gw-l {
     font: 500 11px/1.3 "DM Mono", monospace; letter-spacing: 1px; text-transform: uppercase;
     color: #6B5A45;
@@ -535,12 +535,12 @@ button[data-testid^="stBaseButton"]:focus-visible { outline-color: #D9A441 !impo
 .gw-flake { opacity: .12; }
 .gw-k { font: 500 12px/1.4 "DM Mono", monospace; letter-spacing: 2px; color: #C9B79A; opacity: 1; }
 .gw-name {
-    font: 900 44px/1 "Big Shoulders Display", Impact, sans-serif; text-transform: uppercase;
-    letter-spacing: 1px; margin-top: 4px;
+    font: 400 40px/1 "Archivo Black", "Arial Black", sans-serif; text-transform: uppercase;
+    letter-spacing: 0; margin-top: 4px;
 }
 .gw-sub { font-family: "DM Mono", monospace; font-size: 14px; color: #E3D6BE; }
 .gw-count {
-    font: 900 56px/1 "Big Shoulders Display", Impact, sans-serif; color: #D9A441;
+    font: 400 50px/1 "Archivo Black", "Arial Black", sans-serif; color: #D9A441;
     text-shadow: none;
 }
 .gw-hero-ideas { border-top-color: rgba(201, 183, 154, .3); }
@@ -570,7 +570,7 @@ button[data-testid^="stBaseButton"]:focus-visible { outline-color: #D9A441 !impo
 .gw-avoid { background: #F1D9CF; color: #8E2B22; }
 .gw-soon { color: #8E2B22; }
 .gw-cal-name {
-    font: 900 20px/1.2 "Big Shoulders Display", Impact, sans-serif; text-transform: uppercase;
+    font: 400 20px/1.2 "Archivo Black", "Arial Black", sans-serif; text-transform: uppercase;
 }
 .gw-soon-card {
     background: #FBF6EA; border: 2px dashed rgba(42, 29, 20, .35); box-shadow: none;
@@ -578,7 +578,7 @@ button[data-testid^="stBaseButton"]:focus-visible { outline-color: #D9A441 !impo
 }
 .gw-badge-soon { border-radius: 6px; color: #2A1D14; background: #D9A441; }
 .gw-wrapped { border-radius: 14px; background: #1F3A2B; box-shadow: none; }
-.gw-wrapped-big { font: 900 30px/1.15 "Big Shoulders Display", Impact, sans-serif; color: #D9A441; }
+.gw-wrapped-big { font: 400 30px/1.15 "Archivo Black", "Arial Black", sans-serif; color: #D9A441; }
 .st-key-undo-bar { background: #1F3A2B; border-radius: 12px; }
 .gw-footer-line { border-top-color: #D3C3A5; }
 
