@@ -1,0 +1,45 @@
+# Keeps the live app awake: Streamlit Community Cloud puts an app to sleep after 12 hours
+# without a visit, so a real browser opens it every 6 hours (and presses "wake up" if it
+# already fell asleep). It also calls the backend's /health once.
+# The backend is kept awake every 10 minutes by cron-job.org (see docs/DEPLOYMENT.md).
+name: Keep the app awake
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"  # every 6 hours, at 17 minutes past (UTC)
+  workflow_dispatch:  # a "Run workflow" button, to try it by hand
+
+jobs:
+  visit:
+    # Runs in the deni-ing mirror only, so the course repository does not visit twice.
+    if: github.repository == 'deni-ing/giftwise'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install a headless browser
+        run: |
+          pip install playwright==1.49.1
+          playwright install --with-deps chromium
+      - name: Wake the backend
+        run: curl -fsS --max-time 120 https://giftwise-api-sd3e.onrender.com/health
+      - name: Visit the app
+        shell: python
+        run: |
+          from playwright.sync_api import sync_playwright
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page()
+              page.goto("https://giftwise.streamlit.app/", timeout=120_000)
+              page.wait_for_timeout(15_000)
+              wake = page.get_by_role("button", name="Yes, get this app back up!")
+              if wake.count():
+                  wake.click()
+                  page.wait_for_timeout(90_000)  # it takes a minute or two to start
+                  print("The app was asleep: woken up.")
+              else:
+                  print("The app was awake.")
+              browser.close()

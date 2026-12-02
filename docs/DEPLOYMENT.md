@@ -115,6 +115,25 @@ Rules that matter:
 The app stores no names or emails of users: only Google's account id (`google:<sub>`) as
 `owner`. This is also what the privacy policy promises; storing more means updating it first.
 
+## Keep it awake
+
+Two parts fall asleep on the free plans, and each has its own alarm clock:
+
+| Part | Falls asleep after | Kept awake by |
+| --- | --- | --- |
+| Backend (Render) | 15 minutes without a request; waking takes about a minute | [cron-job.org](https://cron-job.org): a free job that opens `https://giftwise-api-sd3e.onrender.com/health` every 10 minutes |
+| App (Streamlit Community Cloud) | 12 hours without a visit | `.github/workflows/keep-awake.yml`: a GitHub Action that opens the app in a real browser every 6 hours (and presses "Yes, get this app back up!" if it fell asleep) |
+
+The landing page (a static site) and Neon (wakes in about a second) need nothing.
+
+Setting up cron-job.org: sign up, Create cronjob, URL
+`https://giftwise-api-sd3e.onrender.com/health`, every 10 minutes, save. Its history should show
+`200 OK`. Keeping one free service awake all month uses about 744 of Render's 750 free hours per
+workspace, so do not keep a second free web service awake the same way.
+
+The Action runs in the `deni-ing/giftwise` mirror only (the course repository skips it). To try
+it by hand: GitHub → the mirror → Actions → "Keep the app awake" → Run workflow.
+
 ## Free-plan limits
 
 - Render sleeps after 15 minutes without requests; waking takes up to a minute.

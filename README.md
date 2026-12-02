@@ -137,8 +137,9 @@ Error states, to check by hand:
 - App: <https://giftwise.streamlit.app> (Streamlit Community Cloud)
 - API: <https://giftwise-api-sd3e.onrender.com/docs> (Render, free instance)
 
-All three deploy automatically on every push to `main`. The free backend sleeps after 15 minutes
-without visits, so the first page load after a break can take up to a minute. The data lives in
+All three deploy automatically on every push to `main`. The free plans put the backend and the
+app to sleep when nobody visits; a 10-minute ping and a 6-hour GitHub Action keep them awake
+(see "Keep it awake" in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). The data lives in
 a free PostgreSQL database on [Neon](https://neon.tech), so it survives sleeps and deploys.
 
 How it is set up:
@@ -278,7 +279,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `61 passed`, `All checks passed!` and `... files already formatted`. These need no running
+Expected: `60 passed`, `All checks passed!` and `... files already formatted`. These need no running
 server: `tests/test_app.py` runs the page with Streamlit's `AppTest` and fakes the backend with
 `respx`, checking the exact JSON each form sends, every error message, navigation and Undo.
 `tests/test_helpers.py` checks the money sums, the calendar file and the sample data.
