@@ -570,3 +570,37 @@ def test_signed_in_user_is_signed_out_after_deleting(backend, monkeypatch):
 def test_footer_links_to_the_privacy_policy(backend):
     at = start_app(backend)
     assert any("(/?page=privacy)" in m.value for m in at.markdown)
+
+
+# ---------- the landing page's "Try it in 10 seconds" ----------
+
+
+def test_sample_link_fills_an_empty_list_once(backend):
+    ids = iter(range(10, 20))
+    post = backend.post("/people").mock(
+        side_effect=lambda r: httpx.Response(201, json={**NOA, "id": next(ids)})
+    )
+    backend.post(url__regex=r"/people/\d+/gifts").mock(
+        return_value=httpx.Response(201, json=YOGA_MAT)
+    )
+    backend.get("/people").mock(return_value=httpx.Response(200, json=[]))
+    backend.get("/people/upcoming").mock(return_value=httpx.Response(200, json=[]))
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.query_params["sample"] = "1"
+    at.run()
+    assert not at.exception
+    assert post.call_count == 3  # Noa, Avi, Maya
+    assert "sample" not in at.query_params  # a refresh does not add them again
+    assert "Added 3 sample people" in undo_message(at)
+
+
+def test_sample_link_leaves_a_list_that_has_people(backend):
+    post = backend.post("/people").mock(return_value=httpx.Response(201, json=NOA))
+    backend.get("/people").mock(return_value=httpx.Response(200, json=[NOA]))
+    backend.get("/people/upcoming").mock(return_value=httpx.Response(200, json=[]))
+    backend.get("/people/1/gifts").mock(return_value=httpx.Response(200, json=[]))
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.query_params["sample"] = "1"
+    at.run()
+    assert not post.called
+    assert "sample" not in at.query_params

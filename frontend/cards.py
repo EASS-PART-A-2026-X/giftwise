@@ -12,7 +12,7 @@ import api
 import insights
 
 STATUS_ICON = {"idea": "💡", "planned": "📝", "purchased": "🛍️", "given": "🎁"}
-AVATAR_COLORS = ["#1f7a46", "#c8102e", "#2a5db0", "#b5651d", "#7a3fa0", "#0f7c80"]
+AVATAR_COLORS = ["#1F3A2B", "#8E2B22", "#5B3B24", "#9A6A16", "#3E6B47", "#6B3A4A"]
 UPCOMING_SOON = 30
 
 

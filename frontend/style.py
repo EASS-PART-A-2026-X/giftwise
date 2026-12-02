@@ -1,16 +1,74 @@
-"""The app's look on top of Streamlit's theme: bubbly iPhone-style buttons and tabs.
+"""The app's look on top of Streamlit's theme: rustic Christmas, like the landing page.
 
-Pure CSS, no data. Buttons are pills with a soft gradient and shadow; pressing one squeezes
-it slightly and it springs back when released (like an iPhone app). Tabs look like an iOS
-segmented control.
+Pure CSS, no data. Linen paper, a plaid ribbon, string lights, barn-red buttons that press
+down like real ones, and a wooden board for the next birthday. Buttons spring back when
+released (like an iPhone app); the navigation is a segmented control of icons.
 """
 
 import streamlit as st
 
 SPRING = "cubic-bezier(.34, 1.56, .64, 1)"  # overshoots a little: the "bounce" back
 
+FONTS = (
+    "https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900"
+    "&family=DM+Mono:wght@500&family=Instrument+Serif:ital@1&display=swap"
+)
+
+
+def _svg_img(svg: str, cls: str, width: int, height: int) -> str:
+    """An inline SVG as an <img>: st.html drops <svg> tags but keeps images."""
+    # Encode by hand (style.py imports only streamlit, see tests/test_boundary.py).
+    for char, code in [("%", "%25"), ("#", "%23"), ("<", "%3C"), (">", "%3E"), ('"', "'")]:
+        svg = svg.replace(char, code)
+    return (
+        f'<img class="{cls}" src="data:image/svg+xml,{svg}" width="{width}" '
+        f'height="{height}" alt="">'
+    )
+
+
+SPRIG = _svg_img(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80">'
+    '<path d="M10 70 C 40 50, 70 40, 112 12" fill="none" stroke="#5B3B24" stroke-width="3" '
+    'stroke-linecap="round"/><g stroke="#3E6B47" stroke-width="3" stroke-linecap="round">'
+    '<path d="M30 58l-8-14M30 58l14-6M48 47l-6-15M48 47l15-4M66 37l-4-15M66 37l15-2'
+    'M84 27l-2-14M84 27l14 0M100 18l0-12M100 18l12 3"/></g>'
+    '<circle cx="56" cy="50" r="5" fill="#C8372D"/><circle cx="64" cy="54" r="5" fill="#C8372D"/>'
+    '<circle cx="60" cy="44" r="4" fill="#A82A22"/></svg>',
+    "gw-sprig",
+    54,
+    36,
+)
+
+# The title, with a pine sprig and holly berries (the landing page's logo).
+TITLE = f'<div class="gw-title">{SPRIG}GIFT<span>WISE</span></div>'
+
+
+def _lights() -> str:
+    """A string of twinkling lights across the top of the card (decoration only)."""
+    colors = ["#C8372D", "#D9A441", "#4E8B57", "#E9E2CF"]
+    bulbs = "".join(
+        f'<circle class="b" cx="{20 + k * 60}" cy="{28 if k % 2 else 21}" r="6" '
+        f'fill="{colors[k % 4]}" style="animation-delay:{k % 5 * 0.35}s"/>'
+        for k in range(13)
+    )
+    return _svg_img(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 40">'
+        "<style>.b{animation:g 1.8s ease-in-out infinite}@keyframes g{50%{opacity:.4}}"
+        "@media (prefers-reduced-motion:reduce){.b{animation:none}}</style>"
+        '<path d="M0 8 Q 40 28 80 14 T 160 14 T 240 14 T 320 14 T 400 14 T 480 14 T 560 14 '
+        'T 640 14 T 720 14 T 760 8" fill="none" stroke="#2A1D14" stroke-width="1.5"/>'
+        f"{bulbs}</svg>",
+        "gw-lights",
+        760,
+        40,
+    )
+
+
+LIGHTS = _lights()
+
 _CSS = """
 <style>
+@import url("__FONTS__");
 /* ---------- buttons: every Streamlit button and form button ---------- */
 button[data-testid^="stBaseButton"] {
     border-radius: 999px !important;
@@ -195,7 +253,8 @@ a[data-testid^="stBaseLinkButton"]:active { transform: scale(0.94); }
     .gw-ico { width: 36px; height: 36px; font-size: 20px; border-radius: 11px; }
     .gw-n { font-size: 22px; }
     .gw-l { font-size: 11px; white-space: normal; }
-    .gw-header div:first-child { font-size: 36px !important; }
+    .gw-title { font-size: 44px !important; }
+    .gw-title svg { width: 42px; height: 28px; }
 }
 
 /* ---------- expanders (People list): a press feel on the header too ---------- */
@@ -385,8 +444,148 @@ a[data-testid^="stBaseLinkButton"]:active { transform: scale(0.94); }
 @media (prefers-reduced-motion: reduce) {
     button, summary { transition: none !important; }
 }
+
+/* ================= rustic Christmas: the landing page's look (overrides above) ========== */
+[data-testid="stMain"] [data-testid="stMainBlockContainer"] {
+    background:
+        repeating-linear-gradient(0deg, rgba(120, 90, 50, .05) 0 1px, transparent 1px 4px),
+        repeating-linear-gradient(90deg, rgba(120, 90, 50, .05) 0 1px, transparent 1px 4px),
+        #F2E8D5 !important;
+    position: relative;
+    padding-top: 2.6rem !important;
+}
+[data-testid="stMain"] [data-testid="stMainBlockContainer"]::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14px;
+    border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+    background:
+        linear-gradient(90deg, rgba(42, 29, 20, .55) 50%, transparent 50%) 0 0 / 28px 28px,
+        linear-gradient(rgba(42, 29, 20, .55) 50%, transparent 50%) 0 0 / 28px 28px,
+        #8E2B22;
+}
+.gw-header { position: relative; }
+.gw-lights { display: block; width: 100%; height: auto; margin: -4px 0 8px; }
+.gw-sprig { flex: none; }
+.gw-title {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    font: 900 56px/1 "Big Shoulders Display", Impact, sans-serif; letter-spacing: 1px;
+    color: #2A1D14;
+}
+.gw-title span { color: #8E2B22; }
+.gw-slogan {
+    font: italic 21px/1.3 "Instrument Serif", Georgia, serif; color: #6B5A45 !important;
+}
+[data-testid="stHeading"] h2, [data-testid="stHeading"] h3 {
+    font-family: "Big Shoulders Display", Impact, sans-serif !important;
+    font-weight: 900 !important; text-transform: uppercase; letter-spacing: .5px;
+    color: #2A1D14;
+}
+
+/* buttons: barn red that presses down, and paper with an ink edge */
+button[data-testid^="stBaseButton-primary"], .st-key-fab button[data-testid^="stBaseButton"] {
+    background: #8E2B22 !important; border-radius: 10px !important;
+    box-shadow: 0 5px 0 #5B1B15 !important;
+}
+button[data-testid^="stBaseButton-primary"]:hover { background: #A33328 !important; }
+button[data-testid^="stBaseButton-primary"]:active { transform: translateY(4px) scale(.98); }
+button[data-testid^="stBaseButton-primary"]:active { box-shadow: 0 1px 0 #5B1B15 !important; }
+button[data-testid^="stBaseButton-secondary"], a[data-testid^="stBaseLinkButton"] {
+    background: #FBF6EA !important; color: #2A1D14 !important; border-radius: 10px !important;
+    border: 1.5px solid rgba(42, 29, 20, .35) !important;
+    box-shadow: 0 3px 0 rgba(42, 29, 20, .18) !important;
+}
+.st-key-fab button[data-testid^="stBaseButton"] {
+    border-radius: 50% !important; color: #fff !important; border: none !important;
+}
+button[data-testid^="stBaseButton"]:focus-visible { outline-color: #D9A441 !important; }
+
+/* navigation */
+.st-key-page [role="radiogroup"] { background: #E6D9BF; }
+.st-key-page button[aria-checked="true"] {
+    background: #FBF6EA !important; color: #8E2B22 !important;
+}
+@media (min-width: 641px) { .st-key-page button::after { background: #2A1D14; } }
+.st-key-page button:nth-child(5)::before { color: #3E6B47; }
+@media (max-width: 640px) {
+    .st-key-page { background: #FBF6EA; border-top: 3px solid #8E2B22; }
+    .gw-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    .gw-l { font-size: 9.5px; letter-spacing: .3px; white-space: normal; }
+    .gw-n { font-size: 28px; }
+    .gw-name { font-size: 34px; }
+    .gw-count { font-size: 36px; white-space: nowrap; }
+    .gw-sub { font-size: 12px; }
+}
+
+/* the three numbers */
+.gw-tile { border-radius: 12px; border: 1px solid rgba(42, 29, 20, .1); box-shadow: none; }
+.gw-t1 { background: #F3DED6; }
+.gw-t2 { background: #F2E3BF; }
+.gw-t3 { background: #DDE6D3; }
+.gw-ico { border-radius: 10px; background: #FBF6EA; box-shadow: none; }
+.gw-n { font: 900 36px/1 "Big Shoulders Display", Impact, sans-serif; color: #2A1D14; }
+.gw-l {
+    font: 500 11px/1.3 "DM Mono", monospace; letter-spacing: 1px; text-transform: uppercase;
+    color: #6B5A45;
+}
+
+/* the next birthday: a wooden departures board */
+.gw-hero {
+    border-radius: 14px; border: 8px solid #5B3B24; color: #F5ECDA;
+    background: repeating-linear-gradient(180deg, #3B2A1E 0 7px, #35251A 7px 10px,
+        #402E21 10px 16px, #3A291D 16px 19px);
+    box-shadow: 0 24px 40px -24px rgba(0, 0, 0, .6);
+}
+.gw-flake { opacity: .12; }
+.gw-k { font: 500 12px/1.4 "DM Mono", monospace; letter-spacing: 2px; color: #C9B79A; opacity: 1; }
+.gw-name {
+    font: 900 44px/1 "Big Shoulders Display", Impact, sans-serif; text-transform: uppercase;
+    letter-spacing: 1px; margin-top: 4px;
+}
+.gw-sub { font-family: "DM Mono", monospace; font-size: 14px; color: #E3D6BE; }
+.gw-count {
+    font: 900 56px/1 "Big Shoulders Display", Impact, sans-serif; color: #D9A441;
+    text-shadow: none;
+}
+.gw-hero-ideas { border-top-color: rgba(201, 183, 154, .3); }
+.gw-chip { border-radius: 6px; background: rgba(255, 255, 255, .1); }
+.gw-bbar i { background: #D9A441; }
+
+/* rows, people, calendar */
+.gw-row, .gw-check, .gw-facts, .gw-cal-month {
+    background: #FBF6EA; border: 1px solid rgba(42, 29, 20, .1); box-shadow: none;
+    border-radius: 12px;
+}
+.gw-row .gw-chip { border-radius: 6px; background: #EDE3CF; color: #4A3B2C; }
+.gw-row .gw-planned { background: #F2E3BF; }
+.gw-row .gw-purchased { background: #DDE6D3; }
+.gw-row .gw-given { background: #EBD9D2; }
+.gw-when {
+    border-radius: 6px; font: 500 13px/1.4 "DM Mono", monospace; letter-spacing: .5px;
+    color: #2A1D14; background: #D9A441; box-shadow: none;
+}
+.gw-when-later { background: #E6D9BF !important; color: #6B5A45 !important; }
+.gw-muted, .gw-cal-day { color: #6B5A45; }
+.gw-pbar { background: #E6D9BF; }
+.gw-pbar i { background: #3E6B47; }
+.gw-done .gw-dot { background: #3E6B47; border-color: #3E6B47; }
+.gw-done span:last-child { color: #6B5A45; }
+.gw-like { background: #DDE6D3; color: #1F3A2B; }
+.gw-avoid { background: #F1D9CF; color: #8E2B22; }
+.gw-soon { color: #8E2B22; }
+.gw-cal-name {
+    font: 900 20px/1.2 "Big Shoulders Display", Impact, sans-serif; text-transform: uppercase;
+}
+.gw-soon-card {
+    background: #FBF6EA; border: 2px dashed rgba(42, 29, 20, .35); box-shadow: none;
+    border-radius: 14px;
+}
+.gw-badge-soon { border-radius: 6px; color: #2A1D14; background: #D9A441; }
+.gw-wrapped { border-radius: 14px; background: #1F3A2B; box-shadow: none; }
+.gw-wrapped-big { font: 900 30px/1.15 "Big Shoulders Display", Impact, sans-serif; color: #D9A441; }
+.st-key-undo-bar { background: #1F3A2B; border-radius: 12px; }
+.gw-footer-line { border-top-color: #D3C3A5; }
+
 </style>
-""".replace("__SPRING__", SPRING)
+""".replace("__SPRING__", SPRING).replace("__FONTS__", FONTS)
 
 
 def show_style() -> None:

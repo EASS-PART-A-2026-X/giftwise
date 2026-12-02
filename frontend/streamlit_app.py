@@ -295,13 +295,11 @@ if user is None:  # sign-in is on and nobody is signed in yet
     if st.session_state.pop("data_deleted", False):
         st.success("Your data was deleted and you are signed out.")
     st.html(
-        '<div style="text-align:center;padding:8px 0 4px">'
-        '<div style="font:700 46px/1.1 Georgia,serif">'
-        '<span style="color:#c8102e">Gift</span><span style="color:#d4a017">Wise</span> 🎄</div>'
-        f'<div style="color:#5b6b60;margin:6px 0 22px">{intro.SLOGAN}</div>'
-        '<div style="font-size:17px;color:#1f2a24">Sign in to keep your own list of people, '
+        f'<div class="gw-header">{style.LIGHTS}{style.TITLE}'
+        f'<div class="gw-slogan" style="margin-bottom:22px">{intro.SLOGAN}</div>'
+        '<div style="font-size:17px;color:#2a1d14">Sign in to keep your own list of people, '
         "birthdays and gift ideas.</div>"
-        '<div style="font-size:13px;color:#8a958e;margin-top:6px">'
+        '<div style="font-size:13px;color:#6b5a45;margin-top:6px">'
         "Only you can see your list.</div></div>"
     )
     st.button(
@@ -359,10 +357,18 @@ today = date.today()
 all_gifts = [g for gs in gifts.values() for g in gs]
 days_until = {item["person"]["id"]: item["days_until"] for item in upcoming}
 
+# "Try it in 10 seconds" on the landing page opens the app with ?sample=1: fill an empty
+# list with the sample people once (Undo removes them). A list that has people stays as it is.
+if st.query_params.get("sample") == "1":
+    del st.query_params["sample"]
+    if not people:
+        try:
+            add_sample_data(uid)
+        except api.BackendError as exc:
+            show_error(exc)
+
 st.html(
-    '<div class="gw-header">'
-    '<div style="font:700 46px/1.1 Georgia,serif;letter-spacing:.5px">'
-    '<span style="color:#c8102e">Gift</span><span style="color:#d4a017">Wise</span> 🎄</div>'
+    f'<div class="gw-header">{style.LIGHTS}{style.TITLE}'
     f'<div class="gw-slogan">{intro.SLOGAN}</div></div>'
 )
 
