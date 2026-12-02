@@ -1,7 +1,10 @@
 # GiftWise landing page
 
+Live at <https://giftwise-uy37.onrender.com>.
+
 One static page that introduces GiftWise and sends people to the app
-(<https://giftwise.streamlit.app>). Plain HTML, CSS and a little JavaScript: no build step,
+(<https://giftwise.streamlit.app>). The app links back to it: "About GiftWise" at the bottom
+of every page, and "New here?" on the sign-in screen. Plain HTML, CSS and a little JavaScript: no build step,
 no dependencies.
 
 | File | What |

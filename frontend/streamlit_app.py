@@ -28,6 +28,7 @@ RELATIONS = ["family", "partner", "friend", "colleague", "other"]
 STATUSES = ["idea", "planned", "purchased", "given"]
 REACTIONS = [None, "loved", "liked", "meh"]
 UPCOMING_DAYS = 30
+LANDING_URL = "https://giftwise-uy37.onrender.com"  # the landing page (landing/ in this repo)
 PAGES = {
     "home": "Home",
     "people": "People",
@@ -300,7 +301,9 @@ if user is None:  # sign-in is on and nobody is signed in yet
         '<div style="font-size:17px;color:#2a1d14">Sign in to keep your own list of people, '
         "birthdays and gift ideas.</div>"
         '<div style="font-size:13px;color:#6b5a45;margin-top:6px">'
-        "Only you can see your list.</div></div>"
+        "Only you can see your list.</div>"
+        f'<div style="font-size:13px;margin-top:10px"><a href="{LANDING_URL}">'
+        "New here? See what GiftWise does ›</a></div></div>"
     )
     st.button(
         "Sign in with Google", key="sign-in", type="primary", width="stretch", on_click=auth.sign_in
@@ -680,7 +683,7 @@ elif page == "add":
 
 st.html('<div class="gw-footer-line"></div>')
 privacy_col, delete_col = st.columns([3, 1], vertical_alignment="center")
-privacy_col.markdown("[Privacy policy](/?page=privacy)")
+privacy_col.markdown(f"[About GiftWise]({LANDING_URL}) · [Privacy policy](/?page=privacy)")
 delete_col.button(
     "Delete my data",
     key="delete-my-data",

@@ -570,6 +570,7 @@ def test_signed_in_user_is_signed_out_after_deleting(backend, monkeypatch):
 def test_footer_links_to_the_privacy_policy(backend):
     at = start_app(backend)
     assert any("(/?page=privacy)" in m.value for m in at.markdown)
+    assert any("(https://giftwise-uy37.onrender.com)" in m.value for m in at.markdown)
 
 
 # ---------- the landing page's "Try it in 10 seconds" ----------
