@@ -15,6 +15,8 @@ EASS course product (Class X, HIT, 2026–2027). It grows in three stages:
 
 ```
 browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (FastAPI + Pydantic) ──▶ SQLite file (local) / PostgreSQL (deployed)
+   │
+   └──▶ landing page (static HTML) ──links──▶ the app
 ```
 
 - `backend/app/models.py`: data models and validation rules (Pydantic / SQLModel)
@@ -33,7 +35,13 @@ browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (
 - `frontend/privacy.py`: the privacy policy, at `/?page=privacy` (Google sign-in links to it)
 - `frontend/intro.py`: the opening video, shown once per visit
 - `frontend/background.py`: the winter-night picture behind the page, with snow, smoke, sparks and fire glow animated on top
-- `frontend/style.py`: bubbly buttons, icon navigation with hover labels, a bottom tab bar and round + button on phones (CSS only)
+- `frontend/style.py`: the look (CSS only): rustic Christmas to match the landing page (cream paper,
+  plaid ribbon, string lights, a wooden board for the next birthday, barn-red buttons), a bottom
+  tab bar and a round + button on every screen
+
+- `landing/index.html`: the landing page, one static HTML file: the intro video, an example
+  "departures board" of birthdays, the app on a laptop and a phone, "How it works", gift tags.
+  See [landing/README.md](landing/README.md)
 
 Only the backend reads and writes the database. The frontend only calls the backend's HTTP API.
 
@@ -101,13 +109,15 @@ What you can do there:
 - **Calendar**: the whole year month by month, "Add all birthdays to my calendar" (alerts a week
   and a day before), and a summary of the year in gifts
 - **Ideas**: AI gift suggestions, marked "Coming soon" (EX3)
-- **Add a person** (or the round + on a phone): name is required; everything else is optional
+- **Add a person** (the round + at the bottom right): name is required; everything else is optional
 
 Every save or delete can be undone from the bar at the top. At the bottom of every page:
 the privacy policy, and "Delete my data", which deletes all of the user's people and gifts
 (after typing DELETE) and signs them out. A brand-new user can click
-"or try it with sample people" to see the app filled in, then undo it. On a phone the navigation
-becomes a tab bar at the bottom.
+"or try it with sample people" to see the app filled in, then undo it; the landing page's
+"Try it in 10 seconds" does the same by opening the app with `?sample=1` (only on an empty list,
+once). The navigation is a tab bar at the bottom, on a phone and on a computer alike.
+"← GiftWise home" at the top and "About GiftWise" at the bottom open the landing page.
 
 Error states, to check by hand:
 
@@ -119,10 +129,11 @@ Error states, to check by hand:
 
 ## Live demo
 
+- Landing page: <https://giftwise-uy37.onrender.com> (Render, free static site)
 - App: <https://giftwise.streamlit.app> (Streamlit Community Cloud)
 - API: <https://giftwise-api-sd3e.onrender.com/docs> (Render, free instance)
 
-Both deploy automatically on every push to `main`. The free backend sleeps after 15 minutes
+All three deploy automatically on every push to `main`. The free backend sleeps after 15 minutes
 without visits, so the first page load after a break can take up to a minute. The data lives in
 a free PostgreSQL database on [Neon](https://neon.tech), so it survives sleeps and deploys.
 
@@ -132,6 +143,7 @@ How it is set up:
 | --- | --- | --- |
 | backend | Render web service | Docker, root directory `backend`, env `PORT=8000`, `API_TOKEN` and `DATABASE_URL` (the Neon connection string), health check `/health` |
 | database | Neon (free) | one PostgreSQL database; the backend creates the tables on startup |
+| landing | Render static site | no root directory, publish directory `landing`, build command `echo static` |
 | frontend | Streamlit Community Cloud | main file `frontend/streamlit_app.py`, Python 3.14, secrets `BACKEND_URL`, `API_TOKEN`, `POSTHOG_API_KEY` and `[auth]` (see Sign-in) |
 
 Step-by-step setup, where every secret lives, day-to-day checks and the problems we hit:
@@ -262,11 +274,14 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `59 passed`, `All checks passed!` and `... files already formatted`. These need no running
+Expected: `61 passed`, `All checks passed!` and `... files already formatted`. These need no running
 server: `tests/test_app.py` runs the page with Streamlit's `AppTest` and fakes the backend with
 `respx`, checking the exact JSON each form sends, every error message, navigation and Undo.
 `tests/test_helpers.py` checks the money sums, the calendar file and the sample data.
-`tests/test_boundary.py` checks that only `api.py` talks HTTP.
+`tests/test_boundary.py` checks that only `api.py` talks HTTP and that `style.py` is only CSS.
+
+The landing page has no build and no tests of its own: open it with
+`cd landing && python3 -m http.server 8080`, then <http://localhost:8080>.
 
 One end-to-end test runs a real browser against both real services: it adds a person, reloads,
 finds them, deletes them, undoes the delete, and deletes them again. Start the backend and the frontend (above), then, in a third terminal:
@@ -337,7 +352,11 @@ Opening video: "Santa sleigh" by doktorkleinmusic on
 up, no sound.
 
 Background picture (`frontend/static/winter-night.jpg`): generated with an AI image tool for this
-project; the animation on top of it is drawn in code.
+project; the animation on top of it is drawn in code. The landing page shows the same opening
+video (`landing/hero.mp4`, re-encoded smaller, no sound).
+
+Fonts, from Google Fonts under the SIL Open Font License: Archivo Black, Big Shoulders Display,
+DM Mono, Instrument Serif and Inter.
 
 ## AI-use note
 

@@ -11,10 +11,14 @@ browser ──▶ Streamlit Community Cloud ──HTTPS──▶ Render (Docker)
                  │                                .onrender.com         AWS US East 2 (Ohio)
                  ├──▶ Google sign-in (OAuth)
                  └──▶ PostHog (usage events, no personal data)
+
+browser ──▶ Render static site ──links──▶ the app
+            giftwise-uy37.onrender.com (the landing page, landing/)
 ```
 
 | Part | Service (free plan) | Deploys from | Notes |
 | --- | --- | --- | --- |
+| Landing page | Render static site | `deni-ing/giftwise`, branch `main` | no root directory, publish directory `landing`, build command `echo static`; does not sleep |
 | Frontend | Streamlit Community Cloud | `deni-ing/giftwise`, branch `main` | main file `frontend/streamlit_app.py`, Python 3.14 |
 | Backend | Render web service | `deni-ing/giftwise`, branch `main` | Docker, root directory `backend`, region Ohio, health check `/health` |
 | Database | Neon | | PostgreSQL, the backend creates the tables on startup |
@@ -78,6 +82,9 @@ Rules that matter:
    file `frontend/streamlit_app.py`, Python 3.14, custom URL `giftwise`. Settings → Secrets as
    in the table above, then Reboot.
 5. **PostHog**: create a project, copy its API key into the Streamlit secrets.
+6. **Landing page**: Render → New → Static Site → the mirror repository, branch `main`.
+   Root Directory empty, Build Command `echo static`, Publish Directory `landing`. If its
+   address changes, update `LANDING_URL` in `frontend/streamlit_app.py`.
 
 ## Check that it works
 
@@ -87,6 +94,9 @@ Rules that matter:
 - Render → Manual Deploy → Restart service, then reload the app: the person is still there.
 - Neon → Tables shows `person` and `gift`.
 - <https://giftwise.streamlit.app/?page=privacy> opens without signing in.
+- <https://giftwise-uy37.onrender.com> shows the landing page with the video; "Try it in 10
+  seconds" opens the app, and on an empty list it adds the three sample people.
+- In the app, "← GiftWise home" (top) and "About GiftWise" (bottom) open the landing page.
 
 ## Day-to-day
 
@@ -124,4 +134,6 @@ The app stores no names or emails of users: only Google's account id (`google:<s
 | Streamlit Cloud cannot see the repository | private repository not authorized | authorize private repositories for Streamlit in GitHub |
 | Render cannot see the course repository | not an admin of the course organization | deploy from the `deni-ing` mirror |
 | Intro video replayed on every refresh | each refresh is a new Streamlit session | `?intro=seen` in the address after the first play |
+| Landing page says "Not Found" | Render served the repository root, which has no `index.html` | Publish Directory `landing` (Root Directory empty), then Manual Deploy |
+| Pictures drawn as `<svg>` are missing in the app | `st.html` removes `<svg>` tags (and `target` on links) | draw them as `<img src="data:image/svg+xml,…">`; links to other sites use `st.link_button`, which opens a new tab |
 | Intro did not autoplay on phones | the video tag lacked `playsinline` | plain `<video autoplay muted playsinline>` |
