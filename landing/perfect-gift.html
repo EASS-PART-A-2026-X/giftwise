@@ -41,6 +41,8 @@ a{color:inherit}
 header.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px var(--pad);border-bottom:2px solid var(--ink);background:var(--bg);position:sticky;top:0;z-index:20}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none}
 .logo b{font-family:var(--display);font-weight:900;font-size:30px;letter-spacing:1px}
+.logo small{font-family:var(--mono);font-size:12px;color:var(--muted)}
+nav.main a[aria-current="page"]{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:6px}
 nav.main{display:flex;flex-wrap:wrap;gap:4px}
 nav.main a{min-height:44px;padding:0 14px;display:flex;align-items:center;font-family:var(--mono);font-size:13px;text-decoration:none}
 nav.main a.cta{background:var(--red);color:var(--paper);white-space:nowrap}
@@ -144,7 +146,11 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
   .trow{grid-template-columns:1fr;gap:8px}
   .op{flex-basis:100%;height:30px;font-size:40px}
   .ribbon{display:none}
-  nav.main a:not(.cta){display:none}
+  nav.main a:not(.cta):not(:first-child){display:none}
+  nav.main{flex-wrap:nowrap}
+  nav.main a{padding:0 10px}
+  .logo svg{display:none}
+  .logo small{display:none}
   .logo b{font-size:24px}
   .logo svg{width:36px}
 }
@@ -156,13 +162,14 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
 <header class="top">
   <a class="logo" href="index.html" aria-label="GiftWise home">
     <svg width="48" height="32" viewBox="0 0 120 80" aria-hidden="true"><path d="M10 70 C 40 50, 70 40, 112 12" fill="none" stroke="#5B3B24" stroke-width="3" stroke-linecap="round"/><g stroke="#3E6B47" stroke-width="3" stroke-linecap="round"><path d="M30 58l-8-14M30 58l14-6M48 47l-6-15M48 47l15-4M66 37l-4-15M66 37l15-2M84 27l-2-14M84 27l14 0M100 18l0-12M100 18l12 3"/></g><circle cx="56" cy="50" r="5" fill="#C8372D"/><circle cx="64" cy="54" r="5" fill="#C8372D"/><circle cx="60" cy="44" r="4" fill="#A82A22"/></svg>
-    <b>GIFTWISE</b>
+    <b>GIFTWISE</b><small>TERMINAL 1 · BIRTHDAYS</small>
   </a>
-  <nav class="main" aria-label="Guide">
-    <a href="#science">WHY IT WORKS</a>
-    <a href="#countdown">WHEN</a>
-    <a href="#compass">FIND A GIFT</a>
-    <a class="cta" href="https://giftwise.streamlit.app/?intro=seen">OPEN THE APP →</a>
+  <nav class="main" aria-label="Main">
+    <a href="index.html">← HOME</a>
+    <a href="perfect-gift.html" aria-current="page">THE PERFECT GIFT</a>
+    <a href="index.html#how">HOW IT WORKS</a>
+    <a href="index.html#tags">GIFT IDEAS</a>
+    <a class="cta" href="https://giftwise.streamlit.app/?intro=seen">CHECK IN →</a>
   </nav>
 </header>
 
