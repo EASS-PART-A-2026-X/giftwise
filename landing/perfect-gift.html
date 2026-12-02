@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The perfect gift, on time · GiftWise</title>
+<meta name="description" content="How to choose the perfect gift for someone close, when to start, and why it matters, with what the research says. A guide from GiftWise.">
+<meta name="theme-color" content="#1F3A2B">
+<meta property="og:title" content="The perfect gift isn't expensive. It's specific.">
+<meta property="og:description" content="A short guide: what to give, when to start, and why it matters to the people you love.">
+<meta property="og:image" content="hero-poster.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='6' y='15' width='28' height='20' rx='3' fill='%238E2B22'/%3E%3Cpath d='M4 13h32v6H4zM18 13h4v22h-4z' fill='%23D9A441'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=DM+Mono:wght@500&family=Instrument+Serif:ital@1&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#2A1D14; --bg:#F7F1E3; --paper:#FBF6EA; --red:#8E2B22; --red-dark:#5B1B15;
+  --gold:#D9A441; --forest:#1F3A2B; --walnut:#3B2A1E; --muted:#6B5A45; --line:#D3C3A5; --pine:#3E6B47;
+  --display:'Big Shoulders Display',Impact,sans-serif; --mono:'DM Mono',ui-monospace,monospace;
+  --serif:'Instrument Serif',Georgia,serif; --sans:Inter,system-ui,sans-serif; --pad:clamp(20px,4vw,56px);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+section{scroll-margin-top:80px}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);line-height:1.5}
+a{color:inherit}
+.mono{font-family:var(--mono);font-size:13px;letter-spacing:2px;text-transform:uppercase}
+.display{font-family:var(--display);font-weight:900;text-transform:uppercase;line-height:.9;margin:0}
+.it{font-family:var(--serif);font-style:italic;font-weight:400;text-transform:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 var(--pad)}
+.section{padding:80px 0}
+.lead{font-size:clamp(18px,1.7vw,21px);line-height:1.55;max-width:620px;color:#4A3B2C}
+.btn{min-height:56px;padding:0 28px;display:inline-flex;align-items:center;gap:12px;text-decoration:none;font-weight:600;font-size:17px;border:0;cursor:pointer;transition:transform .15s,background .15s;font-family:var(--sans)}
+.btn:hover{transform:translateY(-2px)}
+.btn-red{background:var(--red);color:var(--paper);box-shadow:0 6px 0 var(--red-dark)}
+.btn-red:hover{background:#A33328}
+.btn-line{border:1.5px solid currentColor;background:none;color:var(--ink)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.plaid{height:24px;background:linear-gradient(90deg,rgba(42,29,20,.55) 50%,transparent 50%) 0 0/32px 32px,linear-gradient(rgba(42,29,20,.55) 50%,transparent 50%) 0 0/32px 32px,var(--red)}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px var(--pad);border-bottom:2px solid var(--ink);background:var(--bg);position:sticky;top:0;z-index:20}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo b{font-family:var(--display);font-weight:900;font-size:30px;letter-spacing:1px}
+nav.main{display:flex;flex-wrap:wrap;gap:4px}
+nav.main a{min-height:44px;padding:0 14px;display:flex;align-items:center;font-family:var(--mono);font-size:13px;text-decoration:none}
+nav.main a.cta{background:var(--red);color:var(--paper);white-space:nowrap}
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* hero */
+.hero{padding:72px 0 40px;position:relative;overflow:hidden}
+.hero h1{font-size:clamp(58px,9vw,140px)}
+.read{display:inline-flex;gap:10px;align-items:center;margin-top:28px;font-family:var(--mono);font-size:12px;letter-spacing:1px;color:var(--muted)}
+.ribbon{position:absolute;right:-60px;top:40px;width:420px;height:420px;pointer-events:none;opacity:.9}
+.ribbon .box{position:absolute;left:90px;top:150px;width:240px;height:200px;background:var(--red);border-radius:6px;transform:rotate(-6deg);box-shadow:0 30px 50px -30px rgba(42,29,20,.6)}
+.ribbon .box::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:36px;margin-left:-18px;background:var(--gold)}
+.ribbon .box::after{content:"";position:absolute;left:0;right:0;top:46%;height:36px;background:var(--gold)}
+.ribbon .bow{position:absolute;left:150px;top:96px;width:120px;height:70px}
+.ribbon .bow i{position:absolute;top:0;width:62px;height:52px;border:14px solid var(--gold);border-radius:50% 50% 0 50%}
+.ribbon .bow i:last-child{left:58px;border-radius:50% 50% 50% 0}
+.float{animation:float 6s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+
+/* formula */
+.formula{display:flex;flex-wrap:wrap;align-items:stretch;gap:14px;margin-top:40px}
+.term{flex:1 1 220px;background:var(--paper);border:1.5px solid var(--ink);padding:24px}
+.term h3{margin:12px 0 0;font-family:var(--display);font-weight:900;font-size:40px;line-height:.95;text-transform:uppercase}
+.term p{margin:10px 0 0;font-size:16px;color:#4A3B2C}
+.op{display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:900;font-size:56px;color:var(--red);flex:0 0 40px}
+.result{background:var(--forest);color:var(--paper);border-color:var(--forest)}
+.result p{color:#E3D6BE}
+
+/* science */
+.science{background:var(--forest);color:var(--bg)}
+.finds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px;margin-top:44px}
+.find{background:var(--paper);color:var(--ink);padding:26px 24px 22px;position:relative;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),94% 100%,88% calc(100% - 14px),82% 100%,76% calc(100% - 14px),70% 100%,64% calc(100% - 14px),58% 100%,52% calc(100% - 14px),46% 100%,40% calc(100% - 14px),34% 100%,28% calc(100% - 14px),22% 100%,16% calc(100% - 14px),10% 100%,4% calc(100% - 14px),0 100%)}
+.find .big{font-family:var(--display);font-weight:900;font-size:clamp(38px,3.4vw,50px);line-height:.9;color:var(--red);overflow-wrap:anywhere}
+.find h3{margin:10px 0 0;font-size:19px;line-height:1.3}
+.find p{margin:10px 0 0;font-size:15px;color:#4A3B2C}
+.find .move{margin-top:16px;padding:12px 0 18px;border-top:1px dashed var(--line);font-family:var(--serif);font-style:italic;font-size:20px;line-height:1.25}
+.find .src{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--muted)}
+
+/* countdown */
+.board{margin-top:44px;border:10px solid #5B3B24;border-radius:14px;padding:clamp(14px,2.5vw,30px);color:#F5ECDA;
+  background:repeating-linear-gradient(180deg,#3B2A1E 0 7px,#35251A 7px 10px,#402E21 10px 16px,#3A291D 16px 19px);box-shadow:0 40px 70px -40px rgba(0,0,0,.6)}
+.trow{display:grid;grid-template-columns:150px 1fr auto;gap:20px;align-items:center;padding:16px 4px;border-top:1px solid #4A3526}
+.trow:first-of-type{border-top:0}
+.when{display:flex;gap:3px}
+.when span{width:30px;height:42px;display:flex;align-items:center;justify-content:center;background:var(--ink);border-radius:4px;font-family:var(--mono);font-size:22px;color:var(--gold);position:relative}
+.when span::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#1A120C}
+.trow h3{margin:0;font-size:19px;color:#FBF6EA}
+.trow p{margin:4px 0 0;font-size:15px;color:#E3D6BE;max-width:620px}
+.trow .tag{font-family:var(--mono);font-size:12px;letter-spacing:1px;color:var(--gold);white-space:nowrap}
+
+/* gift compass */
+.compass{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:36px;margin-top:40px;align-items:start}
+.panel{background:var(--paper);border:1.5px solid var(--ink);padding:24px}
+.q{margin:0 0 20px}
+.q:last-child{margin-bottom:0}
+.q legend,.q label.lab{display:block;font-family:var(--mono);font-size:12px;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;color:var(--muted)}
+fieldset{border:0;padding:0;margin:0 0 22px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills label{position:relative}
+.pills input{position:absolute;opacity:0;width:1px;height:1px}
+.pills span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:999px;cursor:pointer;font-size:15px;background:transparent;transition:background .15s}
+.pills input:checked+span{background:var(--ink);color:var(--bg)}
+.pills input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.budget{display:flex;align-items:center;gap:14px}
+.budget input{flex:1;accent-color:var(--red)}
+.budget output{font-family:var(--display);font-weight:900;font-size:34px;min-width:120px;text-align:right}
+.ideas{display:flex;flex-direction:column;gap:20px}
+.gtag{position:relative;padding:40px 24px 22px;background:var(--paper);clip-path:polygon(9% 0,91% 0,100% 13%,100% 100%,0 100%,0 13%);filter:drop-shadow(0 16px 16px rgba(0,0,0,.15));animation:drop .7s cubic-bezier(.3,1.2,.5,1) both}
+.gtag::before{content:"";position:absolute;top:14px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 3px var(--ink)}
+.gtag:nth-child(2){background:var(--gold);animation-delay:.1s}
+.gtag:nth-child(3){background:#E4E9D6;animation-delay:.2s}
+.gtag .kind{font-family:var(--mono);font-size:11px;letter-spacing:2px}
+.gtag h3{margin:8px 0 0;font-family:var(--display);font-weight:900;font-size:32px;line-height:.95;text-transform:uppercase}
+.gtag p{margin:8px 0 0;font-family:var(--serif);font-style:italic;font-size:20px;line-height:1.25}
+@keyframes drop{from{opacity:0;transform:translateY(-30px) rotate(-3deg)}to{opacity:1;transform:none}}
+.note{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:14px}
+
+/* card writer */
+.writer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;margin-top:40px;align-items:start}
+.field{margin-bottom:16px}
+.field label{display:block;font-family:var(--mono);font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.field input{width:100%;min-height:48px;padding:10px 14px;border:1.5px solid var(--ink);background:var(--paper);font:16px var(--sans);color:var(--ink);border-radius:0}
+.card{background:#FFFDF6;border:1px solid var(--line);padding:36px 34px;transform:rotate(1.5deg);box-shadow:0 30px 50px -30px rgba(42,29,20,.5);position:relative;min-height:320px}
+.card::before{content:"";position:absolute;left:24px;right:24px;top:18px;height:6px;background:repeating-linear-gradient(90deg,var(--red) 0 12px,var(--gold) 12px 24px,var(--pine) 24px 36px)}
+.card p{margin:18px 0 0;font-family:var(--serif);font-style:italic;font-size:24px;line-height:1.4;white-space:pre-line}
+.copy{margin-top:18px}
+
+/* avoid */
+.avoid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin-top:40px}
+.av{border-top:3px solid var(--red);padding-top:14px}
+.av b{display:block;font-family:var(--display);font-weight:900;font-size:26px;text-transform:uppercase;line-height:1}
+.av p{margin:8px 0 0;font-size:15px;color:#4A3B2C}
+
+.sources{font-size:14px;color:var(--muted)}
+.sources li{margin-bottom:8px}
+footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:13px;color:var(--muted)}
+
+@media (max-width:860px){
+  .compass,.writer{grid-template-columns:1fr}
+  .trow{grid-template-columns:1fr;gap:8px}
+  .op{flex-basis:100%;height:30px;font-size:40px}
+  .ribbon{display:none}
+  nav.main a:not(.cta){display:none}
+  .logo b{font-size:24px}
+  .logo svg{width:36px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}.reveal{opacity:1;transform:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="logo" href="index.html" aria-label="GiftWise home">
+    <svg width="48" height="32" viewBox="0 0 120 80" aria-hidden="true"><path d="M10 70 C 40 50, 70 40, 112 12" fill="none" stroke="#5B3B24" stroke-width="3" stroke-linecap="round"/><g stroke="#3E6B47" stroke-width="3" stroke-linecap="round"><path d="M30 58l-8-14M30 58l14-6M48 47l-6-15M48 47l15-4M66 37l-4-15M66 37l15-2M84 27l-2-14M84 27l14 0M100 18l0-12M100 18l12 3"/></g><circle cx="56" cy="50" r="5" fill="#C8372D"/><circle cx="64" cy="54" r="5" fill="#C8372D"/><circle cx="60" cy="44" r="4" fill="#A82A22"/></svg>
+    <b>GIFTWISE</b>
+  </a>
+  <nav class="main" aria-label="Guide">
+    <a href="#science">WHY IT WORKS</a>
+    <a href="#countdown">WHEN</a>
+    <a href="#compass">FIND A GIFT</a>
+    <a class="cta" href="https://giftwise.streamlit.app/?intro=seen">OPEN THE APP →</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero">
+  <div class="ribbon float" aria-hidden="true"><div class="bow"><i></i><i></i></div><div class="box"></div></div>
+  <div class="wrap" style="position:relative">
+    <p class="mono" style="margin:0;color:var(--red)">A guide · the perfect gift, on time</p>
+    <h1 class="display" style="margin-top:14px">The perfect gift isn't expensive.<br><span class="it" style="color:var(--red)">It's specific.</span></h1>
+    <p class="lead" style="margin-top:26px">The best present tells someone: <em>I listened, I remembered, I thought of you early.</em> Here is how to give that to the people closest to you, what the research says, and a 30-day plan that makes it easy.</p>
+    <p class="read">6-MINUTE READ · 2 TOOLS TO TRY BELOW</p>
+  </div>
+</section>
+
+<section class="section" style="padding-top:20px">
+  <div class="wrap">
+    <p class="mono" style="margin:0;color:var(--muted)">The formula</p>
+    <h2 class="display reveal" style="font-size:clamp(44px,5.5vw,80px);margin-top:12px">Three things. <span class="it" style="color:var(--red)">No luck needed.</span></h2>
+    <div class="formula reveal">
+      <div class="term"><p class="mono" style="margin:0;font-size:11px">01 · What</p><h3>Something they said</h3><p>A wish, a complaint, a "one day I'll…". The best idea is usually already in their own words.</p></div>
+      <div class="op" aria-hidden="true">+</div>
+      <div class="term"><p class="mono" style="margin:0;font-size:11px">02 · When</p><h3>Started early</h3><p>Three weeks ahead you choose. Three days ahead you settle. Time is what turns an idea into the right one.</p></div>
+      <div class="op" aria-hidden="true">+</div>
+      <div class="term"><p class="mono" style="margin:0;font-size:11px">03 · Why</p><h3>One honest line</h3><p>Tell them why you chose it. That sentence is often what they keep longest.</p></div>
+      <div class="op" aria-hidden="true">=</div>
+      <div class="term result"><p class="mono" style="margin:0;font-size:11px;color:var(--gold)">The result</p><h3>They feel <span class="it" style="color:var(--gold)">known.</span></h3><p>Which is the point of a gift between people who are close.</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="plaid" aria-hidden="true"></div>
+<section id="science" class="section science">
+  <div class="wrap">
+    <p class="mono" style="margin:0;color:#C9B79A">Why it matters · what research found</p>
+    <h2 class="display reveal" style="font-size:clamp(44px,5.5vw,80px);margin-top:12px">Givers guess. <span class="it" style="color:var(--gold)">Studies checked.</span></h2>
+    <p class="lead" style="color:#E3D6BE;margin-top:20px">Psychologists have compared what givers expect with what people actually appreciate. The gap is real, and each finding turns into one simple move.</p>
+    <div class="finds">
+      <article class="find reveal">
+        <div class="big">ASK &gt; GUESS</div>
+        <h3>People appreciate gifts they asked for more, and find them more thoughtful.</h3>
+        <p>Givers expected surprises to impress more. In studies of wedding registries and wish lists, recipients preferred what they had asked for.</p>
+        <div class="move">Your move: write down what they say they want, and give exactly that.</div>
+        <p class="src">Gino &amp; Flynn, J. Experimental Social Psychology, 2011</p>
+      </article>
+      <article class="find reveal">
+        <div class="big">₪ ≠ ♥</div>
+        <h3>A higher price did not buy more appreciation.</h3>
+        <p>Givers believed pricier gifts would be appreciated more. Recipients, from engagement rings to birthday presents, did not report feeling more grateful for them.</p>
+        <div class="move">Your move: set a budget you're calm about, and spend thought instead.</div>
+        <p class="src">Flynn &amp; Adams, J. Experimental Social Psychology, 2009</p>
+      </article>
+      <article class="find reveal">
+        <div class="big">DO &gt; HAVE</div>
+        <h3>Experiences brought people closer than things.</h3>
+        <p>In real gift exchanges, experiential gifts strengthened the relationship more than material ones, even when the giver wasn't there, because they stir stronger emotions.</p>
+        <div class="move">Your move: when in doubt, give a day, a class or a ticket.</div>
+        <p class="src">Chan &amp; Mogilner, J. Consumer Research, 2017</p>
+      </article>
+      <article class="find reveal">
+        <div class="big">EASY WINS</div>
+        <h3>Recipients value a gift that's easy to enjoy.</h3>
+        <p>Offered a top-rated restaurant an hour away or a good one five minutes away, givers picked the famous one; recipients preferred the one close to home.</p>
+        <div class="move">Your move: picture them using it on an ordinary Tuesday.</div>
+        <p class="src">Reported by Smithsonian Magazine, 2014</p>
+      </article>
+    </div>
+  </div>
+</section>
+<div class="plaid" aria-hidden="true"></div>
+
+<section id="countdown" class="section">
+  <div class="wrap">
+    <p class="mono" style="margin:0;color:var(--muted)">The best time · a 30-day plan</p>
+    <h2 class="display reveal" style="font-size:clamp(44px,5.5vw,80px);margin-top:12px">Early is <span class="it" style="color:var(--red)">the whole trick.</span></h2>
+    <p class="lead" style="margin-top:20px">Last-minute gifts are chosen from what's in stock. Early gifts are chosen from what you know. Here is the countdown GiftWise is built around.</p>
+    <div class="board reveal" role="list" aria-label="A 30-day gift plan">
+      <div class="trow" role="listitem"><div class="when" aria-label="30 days before"><span>D</span><span>-</span><span>3</span><span>0</span></div><div><h3>Listen and keep the hints</h3><p>Note anything they mention wanting, needing, missing or complaining about. One line is enough.</p></div><span class="tag">IN THE APP: INTERESTS, NOTES</span></div>
+      <div class="trow" role="listitem"><div class="when" aria-label="21 days before"><span>D</span><span>-</span><span>2</span><span>1</span></div><div><h3>Shortlist three ideas</h3><p>One they asked for, one experience, one small everyday upgrade. Check each against your budget.</p></div><span class="tag">IN THE APP: GIFT IDEAS</span></div>
+      <div class="trow" role="listitem"><div class="when" aria-label="14 days before"><span>D</span><span>-</span><span>1</span><span>4</span></div><div><h3>Decide and order</h3><p>Shipping, bookings and sold-out sizes stop being a problem when you buy two weeks out.</p></div><span class="tag">IN THE APP: PLANNED → BOUGHT</span></div>
+      <div class="trow" role="listitem"><div class="when" aria-label="7 days before"><span>D</span><span>-</span><span>0</span><span>7</span></div><div><h3>Wrap it and write the card</h3><p>A week early, the card gets the time it deserves. Say what you noticed about them this year.</p></div><span class="tag">IN THE APP: REMINDER A WEEK BEFORE</span></div>
+      <div class="trow" role="listitem"><div class="when" aria-label="On the day"><span>D</span><span>A</span><span>Y</span><span>!</span></div><div><h3>Give it in person, and say why</h3><p>"You said in March you wanted to try pottery" turns a box into a memory.</p></div><span class="tag">IN THE APP: GIVEN 🎈</span></div>
+      <div class="trow" role="listitem"><div class="when" aria-label="The day after"><span>D</span><span>+</span><span>0</span><span>1</span></div><div><h3>Note how they liked it</h3><p>Loved it? Meh? Next year you'll know, and you'll never give the same thing twice.</p></div><span class="tag">IN THE APP: REACTION</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="compass" class="section" style="padding-top:20px">
+  <div class="wrap">
+    <p class="mono" style="margin:0;color:var(--muted)">Tool 1 · the gift compass</p>
+    <h2 class="display reveal" style="font-size:clamp(44px,5.5vw,80px);margin-top:12px">Stuck? <span class="it" style="color:var(--red)">Start here.</span></h2>
+    <p class="lead" style="margin-top:20px">Pick who it's for, what they love and your budget. You get three directions in the three shapes that work best: the thing they asked for, an experience, and an everyday upgrade.</p>
+    <div class="compass">
+      <form class="panel" id="compassForm" onsubmit="return false">
+        <fieldset class="q"><legend>Who is it for?</legend><div class="pills" id="who"></div></fieldset>
+        <fieldset class="q"><legend>What do they love?</legend><div class="pills" id="love"></div></fieldset>
+        <div class="q"><label class="lab" for="budget">Budget</label>
+          <div class="budget"><input type="range" id="budget" min="50" max="1000" step="10" value="200"><output id="budgetOut" for="budget">₪200</output></div>
+        </div>
+      </form>
+      <div>
+        <div class="ideas" id="ideas" aria-live="polite"></div>
+        <p class="note">Starting points from simple rules, not AI. Personal AI suggestions are coming to the app.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:20px">
+  <div class="wrap">
+    <p class="mono" style="margin:0;color:var(--muted)">Tool 2 · the card writer</p>
+    <h2 class="display reveal" style="font-size:clamp(44px,5.5vw,80px);margin-top:12px">Say <span class="it" style="color:var(--red)">why.</span></h2>
+    <p class="lead" style="margin-top:20px">The gift opens a moment; the card is what they read again. Fill in three short things and get a first draft to make your own.</p>
+    <div class="writer">
+      <form class="panel" onsubmit="return false">
+        <div class="field"><label for="cName">Their name</label><input id="cName" value="Noa" autocomplete="off"></div>
+        <div class="field"><label for="cHint">Something they said this year</label><input id="cHint" value="you wanted to try pottery" autocomplete="off"></div>
+        <div class="field"><label for="cWish">What you wish them</label><input id="cWish" value="a year with more time for yourself" autocomplete="off"></div>
+        <div class="field" style="margin-bottom:0"><label for="cFrom">From</label><input id="cFrom" value="Daniel" autocomplete="off"></div>
+      </form>
+      <div>
+        <div class="card"><p id="cardText"></p></div>
+        <button class="btn btn-line copy" id="copyCard" type="button">Copy the text</button>
+        <span id="copied" class="note" role="status" style="margin-left:12px"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:20px">
+  <div class="wrap">
+    <p class="mono" style="margin:0;color:var(--muted)">Five traps</p>
+    <h2 class="display reveal" style="font-size:clamp(44px,5.5vw,80px);margin-top:12px">Skip <span class="it" style="color:var(--red)">these.</span></h2>
+    <div class="avoid reveal">
+      <div class="av"><b>The panic buy</b><p>Chosen from what's left on the shelf two days before. Start the countdown instead.</p></div>
+      <div class="av"><b>Your taste, not theirs</b><p>Ask "would they pick this?" not "would I love this?".</p></div>
+      <div class="av"><b>The price trap</b><p>Spending more rarely buys more gratitude. A clear budget buys you calm.</p></div>
+      <div class="av"><b>Too clever</b><p>If they asked for something specific, a "better" surprise often lands worse.</p></div>
+      <div class="av"><b>The silent gift</b><p>No card, no reason. One line about why turns it into a memory.</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="plaid" aria-hidden="true"></div>
+<section class="section" style="background:var(--forest);color:var(--paper)">
+  <div class="wrap" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px">
+    <div style="min-width:0">
+      <p class="mono" style="margin:0">Do it now, while you remember</p>
+      <h2 class="display" style="font-size:clamp(52px,7vw,110px);margin-top:10px">Save the hint. <span class="it" style="color:var(--gold)">Today.</span></h2>
+      <p style="margin:16px 0 0;color:#E3D6BE;max-width:520px;font-size:18px">GiftWise keeps the hints, counts down to the birthday and reminds you a week before. Free, with your Google account.</p>
+    </div>
+    <a class="btn btn-red" href="https://giftwise.streamlit.app/?intro=seen" style="min-height:60px;font-size:18px">Open GiftWise</a>
+  </div>
+</section>
+
+<section class="section" style="padding:48px 0">
+  <div class="wrap">
+    <p class="mono" style="margin:0 0 14px;color:var(--muted)">Sources</p>
+    <ol class="sources">
+      <li><a href="https://www.gsb.stanford.edu/insights/give-them-gift-theyre-expecting">Give them the gift they're expecting</a>, Stanford GSB (Gino &amp; Flynn, Journal of Experimental Social Psychology, 2011).</li>
+      <li><a href="https://www.gsb.stanford.edu/insights/research-confirms-its-thought-counts">Research confirms it's the thought that counts</a>, Stanford GSB (Flynn &amp; Adams, "Money can't buy love", Journal of Experimental Social Psychology, 2009).</li>
+      <li><a href="https://www.utoronto.ca/news/science-gift-giving-u-t-research-best-kind-present-receive">The science of gift giving</a>, University of Toronto (Chan &amp; Mogilner, "Experiential gifts foster stronger social relationships than material gifts", Journal of Consumer Research, 2017).</li>
+      <li><a href="https://www.smithsonianmag.com/science-nature/how-give-best-gifts-according-science-180953686/">How to give the best gifts, according to science</a>, Smithsonian Magazine, 2014.</li>
+    </ol>
+  </div>
+</section>
+</main>
+
+<footer>
+  <a href="index.html">← BACK TO GIFTWISE</a>
+  <span>GIFTWISE · EASS STUDENT PROJECT, HIT</span>
+  <a href="https://giftwise.streamlit.app/?page=privacy">PRIVACY POLICY</a>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- the gift compass: three directions from simple rules ----------
+  var WHO = { partner: "Partner", parent: "Parent", sibling: "Sibling", friend: "Friend", colleague: "Colleague" };
+  var LOVE = {
+    cooking: { label: "Cooking", asked: "The pan or knife they keep mentioning", exp: "A cooking class for two", up: "Good olive oil and a spice set they'd never buy themselves" },
+    sport: { label: "Sport", asked: "The gear they've been eyeing", exp: "Tickets to a match together", up: "Fresh socks, a better bottle, a towel that dries fast" },
+    reading: { label: "Reading", asked: "The book on their list, signed if you can", exp: "An evening at a literary event", up: "A reading light and a beautiful bookmark" },
+    music: { label: "Music", asked: "The album or instrument part they want", exp: "Concert tickets", up: "Better headphones for every day" },
+    outdoors: { label: "Outdoors", asked: "The piece of kit they keep looking at", exp: "A guided hike or a night under the stars", up: "A warm flask and good gloves" },
+    tech: { label: "Tech", asked: "The gadget on their wish list", exp: "A workshop: 3D printing, photography, robotics", up: "A charger that finally reaches the bed" },
+    selfcare: { label: "Self-care", asked: "The product they always run out of", exp: "A spa morning, booked and paid", up: "A soft robe or a good pillow" },
+    games: { label: "Games", asked: "The game they mentioned", exp: "An escape room with friends", up: "A board-game night kit: game, snacks, invitations" }
+  };
+  var TONE = {
+    partner: "Go personal: add a note about a moment from your year together.",
+    parent: "Add time: deliver it in person, stay for coffee.",
+    sibling: "Add a shared memory: an inside joke on the card works wonders.",
+    friend: "Make it social: plan to use it together.",
+    colleague: "Keep it light and useful: easy to enjoy, easy to accept."
+  };
+  var state = { who: "friend", love: "cooking", budget: 200 };
+
+  function pills(boxId, map, key) {
+    var box = document.getElementById(boxId);
+    Object.keys(map).forEach(function (k) {
+      var lab = document.createElement("label");
+      var inp = document.createElement("input");
+      inp.type = "radio"; inp.name = key; inp.value = k; inp.checked = state[key] === k;
+      inp.addEventListener("change", function () { state[key] = k; render(); });
+      var span = document.createElement("span");
+      span.textContent = typeof map[k] === "string" ? map[k] : map[k].label;
+      lab.appendChild(inp); lab.appendChild(span); box.appendChild(lab);
+    });
+  }
+  function money(n) { return "₪" + Math.round(n).toLocaleString("en-US"); }
+
+  function render() {
+    var l = LOVE[state.love], b = state.budget;
+    var experience = b < 120 ? "Plan it yourself: " + l.exp.charAt(0).toLowerCase() + l.exp.slice(1) + ", done at home" : l.exp;
+    var ideas = [
+      { kind: "THE THING THEY ASKED FOR · UP TO " + money(b), title: l.asked, why: "Requested gifts are appreciated most. Check your notes for their exact words." },
+      { kind: "AN EXPERIENCE · AROUND " + money(b), title: experience, why: "Experiences bring people closer than things. " + TONE[state.who] },
+      { kind: "AN EVERYDAY UPGRADE · " + money(Math.max(40, b * 0.4)) + " OR LESS", title: l.up, why: "Easy to enjoy on an ordinary day, which is what people value." }
+    ];
+    var box = document.getElementById("ideas");
+    box.innerHTML = "";
+    ideas.forEach(function (it) {
+      var t = document.createElement("article"); t.className = "gtag";
+      var k = document.createElement("p"); k.className = "kind"; k.style.margin = "0"; k.textContent = "TO: " + WHO[state.who].toUpperCase() + " · " + it.kind;
+      var h = document.createElement("h3"); h.textContent = it.title;
+      var p = document.createElement("p"); p.textContent = it.why;
+      t.appendChild(k); t.appendChild(h); t.appendChild(p); box.appendChild(t);
+    });
+    document.getElementById("budgetOut").textContent = money(b);
+  }
+  pills("who", WHO, "who");
+  pills("love", LOVE, "love");
+  document.getElementById("budget").addEventListener("input", function () { state.budget = +this.value; render(); });
+  render();
+
+  // ---------- the card writer ----------
+  var fields = ["cName", "cHint", "cWish", "cFrom"].map(function (id) { return document.getElementById(id); });
+  function card() {
+    var v = fields.map(function (f) { return f.value.trim(); });
+    var name = v[0] || "you", hint = v[1], wish = v[2], from = v[3];
+    var text = "Dear " + name + ",\n";
+    text += hint ? "Remember when you said " + hint + "? I wrote it down, and I've been waiting to give you this.\n" : "I've been looking forward to giving you this.\n";
+    text += wish ? "I wish you " + wish + ".\n" : "";
+    text += "Happy birthday.\n" + (from ? "With love, " + from : "With love");
+    document.getElementById("cardText").textContent = text;
+    return text;
+  }
+  fields.forEach(function (f) { f.addEventListener("input", card); });
+  card();
+  document.getElementById("copyCard").addEventListener("click", function () {
+    var done = document.getElementById("copied");
+    var text = card();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done.textContent = "Copied."; }, function () { done.textContent = "Select the text on the card to copy it."; });
+    } else { done.textContent = "Select the text on the card to copy it."; }
+  });
+
+  // ---------- reveal on scroll ----------
+  if ("IntersectionObserver" in window && !reduced) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+    }, { threshold: 0.12 });
+    document.querySelectorAll(".reveal").forEach(function (n) { io.observe(n); });
+  } else {
+    document.querySelectorAll(".reveal").forEach(function (n) { n.classList.add("in"); });
+  }
+})();
+</script>
+</body>
+</html>
