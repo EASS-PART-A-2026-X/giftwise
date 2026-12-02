@@ -33,7 +33,7 @@ browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (
 - `frontend/calendar_ics.py`: birthday reminders as an `.ics` file for Google / Apple / Outlook calendar
 - `frontend/sample.py`: three sample people, so a new user can try the app in one click
 - `frontend/privacy.py`: the privacy policy, at `/?page=privacy` (Google sign-in links to it)
-- `frontend/intro.py`: the opening video, shown once per visit
+- `frontend/intro.py`: the slogan (the opening video moved to the landing page)
 - `frontend/background.py`: the winter-night picture behind the page, with snow, smoke, sparks and fire glow animated on top
 - `frontend/style.py`: the look (CSS only): rustic Christmas to match the landing page (cream paper,
   plaid ribbon, string lights, a wooden board for the next birthday, barn-red buttons), a bottom
@@ -98,8 +98,9 @@ uv sync
 uv run streamlit run streamlit_app.py
 ```
 
-Open <http://localhost:8501>. A 7-second opening video plays once per visit ("Skip ›" bottom right),
-then the dashboard appears.
+Open <http://localhost:8501>: the dashboard appears straight away. With sign-in on, a signed-out
+visitor first sees a two-part sign-in screen: "Welcome back to the people who matter" with
+"Sign in with Google" on the left, a picture of the idea on the right.
 
 What you can do there:
 
@@ -350,7 +351,7 @@ curl -s -H 'X-User: me' localhost:8000/people/upcoming
 
 ## Credits
 
-Opening video: "Santa sleigh" by doktorkleinmusic on
+Opening video (shown on the landing page): "Santa sleigh" by doktorkleinmusic on
 [Pixabay](https://pixabay.com/videos/id-319696/), under the Pixabay Content License. Trimmed and sped
 up, no sound.
 

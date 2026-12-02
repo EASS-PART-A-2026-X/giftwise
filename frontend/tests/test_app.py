@@ -167,10 +167,8 @@ def test_user_text_in_cards_is_escaped(backend):
     assert "&lt;b&gt;Noa&lt;/b&gt;" in html
 
 
-def test_intro_plays_once_per_visit(backend):
-    at = start_app(backend)
-    assert intro_shown(at)
-    at.run()  # any click reruns the script
+def test_no_intro_video(backend):
+    at = start_app(backend)  # the video lives on the landing page now
     assert not intro_shown(at)
 
 
@@ -486,20 +484,11 @@ def test_sign_in_screen_when_login_is_on_and_nobody_signed_in(backend):
     at.run()
     assert not at.exception
     assert at.button(key="sign-in").label == "Sign in with Google"
+    page = html_blocks(at)
+    assert "Welcome back to the people who matter." in page and "Big days." in page
+    assert at.get("link_button")[0].proto.url == "https://giftwise-uy37.onrender.com"
     assert not at.get("button_group")  # no navigation, nothing of anyone's data
     assert not people.called  # and no backend call at all
-
-
-def test_refresh_after_the_intro_goes_straight_to_the_dashboard(backend):
-    at = start_app(backend)
-    assert intro_shown(at)
-    assert at.query_params["intro"] == "seen"  # remembered in the address
-
-    refreshed = AppTest.from_file(APP, default_timeout=30)  # a refresh is a new session
-    refreshed.query_params["intro"] = "seen"
-    refreshed.run()
-    assert not intro_shown(refreshed)
-    assert not refreshed.exception
 
 
 def test_signed_in_user_never_sees_the_intro(backend, monkeypatch):

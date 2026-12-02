@@ -66,6 +66,48 @@ def _lights() -> str:
 
 LIGHTS = _lights()
 
+# ---------- the sign-in screen: a form on the left, a picture on the right ----------
+
+WIDE_PAGE = (  # only on the sign-in screen: room for the two halves
+    '<style>[data-testid="stMain"] [data-testid="stMainBlockContainer"]'
+    "{max-width:1180px!important}</style>"
+)
+
+
+def sign_in_html(slogan: str) -> str:
+    return (
+        '<div class="gw-signin">'
+        f'<div class="gw-si-brand">{SPRIG}<b>GIFT<span>WISE</span></b></div>'
+        '<p class="gw-si-k">Your gift list is waiting</p>'
+        '<h1 class="gw-si-h">Welcome back to the people who matter.</h1>'
+        f'<p class="gw-si-sub">{slogan}</p></div>'
+    )
+
+
+def sign_in_notes_html(landing_url: str) -> str:
+    return (
+        '<div class="gw-si-notes">'
+        f'<p>New here? <a href="{landing_url}">See what GiftWise does</a></p>'
+        "<p>Only you can see your list. You stay signed in with a secure cookie until you "
+        "sign out.</p></div>"
+    )
+
+
+SIGN_IN_PICTURE = (
+    '<div class="gw-si-pic" aria-hidden="true">'
+    '<p class="gw-si-pk"><i></i>A little helper. Always on time.</p>'
+    '<div class="gw-si-rings"><i></i><i></i><i></i></div>'
+    '<div class="gw-si-gift"><div class="gw-si-bow"><i></i><i></i></div>'
+    '<div class="gw-si-box"></div></div>'
+    '<div class="gw-si-card gw-si-c1"><b>A hint, kept.</b>'
+    "<span>\u201cI keep meaning to try pottery.\u201d</span></div>"
+    '<div class="gw-si-card gw-si-c2"><b>\u2713 Right on time.</b>'
+    "<span>A reminder a week before.</span></div>"
+    '<div class="gw-si-text"><h2>Big days.<br><em>Thoughtful gifts.</em></h2>'
+    "<p>Every birthday and every hint, in one place.</p>"
+    '<div class="gw-si-dots"><i></i><i class="on"></i><i></i></div></div></div>'
+)
+
 _CSS = """
 <style>
 @import url("__FONTS__");
@@ -594,6 +636,98 @@ button[data-testid^="stBaseButton"]:focus-visible { outline-color: #D9A441 !impo
 .st-key-home-link a[data-testid^="stBaseLinkButton"] p { font-size: 13px; color: #6B5A45; }
 .st-key-home-link a[data-testid^="stBaseLinkButton"]:hover p { color: #8E2B22; }
 
+
+/* ---------- the sign-in screen ---------- */
+.gw-signin { padding: 8px 0 18px; }
+.gw-si-brand {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 44px;
+    font: 400 26px/1 "Archivo Black", "Arial Black", sans-serif; color: #2A1D14;
+}
+.gw-si-brand b { font-weight: inherit; }
+.gw-si-brand span { color: #8E2B22; }
+.gw-si-k {
+    margin: 0; font: 500 11px/1.4 "DM Mono", monospace; letter-spacing: 2px;
+    text-transform: uppercase; color: #6B5A45;
+}
+.gw-si-h {
+    margin: 12px 0 0 !important; padding: 0 !important;
+    font: 400 46px/1.02 "Archivo Black", "Arial Black", sans-serif !important;
+    letter-spacing: -1px; color: #2A1D14 !important;
+}
+.gw-si-sub {
+    margin: 14px 0 0; font: italic 20px/1.3 "Instrument Serif", Georgia, serif; color: #6B5A45;
+}
+.gw-si-notes { margin-top: 18px; text-align: center; font-size: 14px; color: #6B5A45; }
+.gw-si-notes p { margin: 0 0 10px; }
+.gw-si-notes p:last-child { font-size: 12px; }
+.gw-si-notes a { color: #8E2B22; font-weight: 600; text-decoration: none; }
+.gw-si-pic {
+    position: relative; height: 620px; border-radius: 22px; overflow: hidden;
+    background: #1F3A2B; color: #FBF6EA;
+}
+.gw-si-pk {
+    position: absolute; left: 30px; top: 26px; margin: 0; display: flex; gap: 8px;
+    align-items: center; font: 500 11px/1 "DM Mono", monospace; letter-spacing: 2px;
+    text-transform: uppercase; color: #C9B79A;
+}
+.gw-si-pk i { width: 8px; height: 8px; border-radius: 50%; background: #D9A441; }
+.gw-si-rings i {
+    position: absolute; left: 50%; top: 42%; border-radius: 50%;
+    border: 1px solid rgba(251, 246, 234, .14); transform: translate(-50%, -50%);
+}
+.gw-si-rings i:nth-child(1) { width: 300px; height: 300px; }
+.gw-si-rings i:nth-child(2) { width: 460px; height: 460px; border-style: dashed; }
+.gw-si-rings i:nth-child(3) { width: 640px; height: 640px; }
+.gw-si-gift {
+    position: absolute; left: 50%; top: 42%; width: 190px; height: 190px;
+    transform: translate(-50%, -50%) rotate(-6deg); animation: gw-float 6s ease-in-out infinite;
+}
+@keyframes gw-float {
+    0%, 100% { margin-top: 0; }
+    50% { margin-top: -14px; }
+}
+.gw-si-box {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 150px; border-radius: 8px;
+    background: #8E2B22; box-shadow: 0 30px 40px -20px rgba(0, 0, 0, .5);
+}
+.gw-si-box::before, .gw-si-box::after { content: ""; position: absolute; background: #D9A441; }
+.gw-si-box::before { left: 50%; top: 0; bottom: 0; width: 28px; margin-left: -14px; }
+.gw-si-box::after { left: 0; right: 0; top: 44%; height: 28px; }
+.gw-si-bow { position: absolute; left: 50%; top: -6px; width: 100px; margin-left: -50px; }
+.gw-si-bow i {
+    position: absolute; top: 0; width: 50px; height: 44px; border: 11px solid #D9A441;
+    border-radius: 50% 50% 0 50%;
+}
+.gw-si-bow i:last-child { left: 48px; border-radius: 50% 50% 50% 0; }
+.gw-si-card {
+    position: absolute; padding: 12px 16px; background: #FBF6EA; color: #2A1D14;
+    border-radius: 10px; box-shadow: 0 18px 30px -18px rgba(0, 0, 0, .6); max-width: 220px;
+}
+.gw-si-card b { display: block; font-size: 15px; }
+.gw-si-card span { display: block; margin-top: 3px; font-size: 12px; color: #6B5A45; }
+.gw-si-c1 { left: 26px; top: 92px; transform: rotate(-4deg); }
+.gw-si-c2 { right: 22px; top: 330px; transform: rotate(3deg); }
+.gw-si-text { position: absolute; left: 30px; right: 30px; bottom: 26px; }
+.gw-si-text h2 {
+    margin: 0 !important; padding: 0 !important; color: #FBF6EA !important;
+    font: 400 42px/1.02 "Archivo Black", "Arial Black", sans-serif !important;
+    letter-spacing: -1px; text-transform: none !important;
+}
+.gw-si-text h2 em {
+    font: italic 400 46px/1 "Instrument Serif", Georgia, serif; color: #D9A441;
+}
+.gw-si-text p { margin: 10px 0 0; font-size: 14px; color: #E3D6BE; }
+.gw-si-dots { display: flex; gap: 6px; margin-top: 14px; }
+.gw-si-dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(251, 246, 234, .35); }
+.gw-si-dots i.on { width: 18px; background: #D9A441; }
+@media (max-width: 640px) {
+    .gw-si-pic { height: 460px; }
+    .gw-si-h { font-size: 34px !important; }
+    .gw-si-c2 { top: 250px; }
+    .gw-si-text h2 { font-size: 30px !important; }
+    .gw-si-text h2 em { font-size: 34px; }
+}
+@media (prefers-reduced-motion: reduce) { .gw-si-gift { animation: none; } }
 </style>
 """.replace("__SPRING__", SPRING).replace("__FONTS__", FONTS)
 

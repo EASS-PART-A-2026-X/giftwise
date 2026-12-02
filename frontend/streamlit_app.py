@@ -285,37 +285,28 @@ if not st.session_state.get("opened"):
 
 user = auth.current_user()
 
-# The opening video plays once. After it, the address carries ?intro=seen, so a refresh
-# (a new Streamlit session) goes straight on. A signed-in user never sees it again.
-signed_in = auth.login_enabled() and user is not None
-if (
-    not signed_in
-    and not st.session_state.get("intro_seen")
-    and st.query_params.get("intro") != "seen"
-):
-    st.session_state["intro_seen"] = True
-    st.query_params["intro"] = "seen"
-    intro.show_intro()
-
 # ---------- who is this? ----------
 
 if user is None:  # sign-in is on and nobody is signed in yet
     if st.session_state.pop("data_deleted", False):
         st.success("Your data was deleted and you are signed out.")
-    landing_link()
-    st.html(
-        f'<div class="gw-header">{style.LIGHTS}{style.TITLE}'
-        f'<div class="gw-slogan" style="margin-bottom:22px">{intro.SLOGAN}</div>'
-        '<div style="font-size:17px;color:#2a1d14">Sign in to keep your own list of people, '
-        "birthdays and gift ideas.</div>"
-        '<div style="font-size:13px;color:#6b5a45;margin-top:6px">'
-        "Only you can see your list.</div>"
-        f'<div style="font-size:13px;margin-top:10px"><a href="{LANDING_URL}">'
-        "New here? See what GiftWise does ›</a></div></div>"
-    )
-    st.button(
-        "Sign in with Google", key="sign-in", type="primary", width="stretch", on_click=auth.sign_in
-    )
+    # Two halves, like a modern sign-in page: the form on the left, a picture on the right.
+    st.html(style.WIDE_PAGE)
+    form, picture = st.columns([1, 1.05], gap="large", vertical_alignment="center")
+    with form:
+        with st.container(key="home-link"):
+            st.link_button("← Back to the story", LANDING_URL, help="What GiftWise is")
+        st.html(style.sign_in_html(intro.SLOGAN))
+        st.button(
+            "Sign in with Google",
+            key="sign-in",
+            type="primary",
+            width="stretch",
+            on_click=auth.sign_in,
+        )
+        st.html(style.sign_in_notes_html(LANDING_URL))
+    with picture:
+        st.html(style.SIGN_IN_PICTURE)
     if not st.session_state.get("sign_in_shown"):
         st.session_state["sign_in_shown"] = True
         track("sign_in_shown")
