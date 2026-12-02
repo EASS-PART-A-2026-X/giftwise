@@ -178,6 +178,8 @@ def test_ideas_page_says_coming_soon(backend):
     at = visit(start_app(backend), "ideas")
     page = html_blocks(at)
     assert "Gift ideas by AI: coming soon" in page and "Coming soon" in page
+    guide = next(b for b in at.get("link_button") if "perfect-gift" in b.proto.url)
+    assert guide.proto.url == "https://giftwise-uy37.onrender.com/perfect-gift.html"
 
 
 # ---------- sample data ----------
@@ -571,6 +573,9 @@ def test_footer_links_to_the_privacy_policy(backend):
     at = start_app(backend)
     assert any("(/?page=privacy)" in m.value for m in at.markdown)
     assert any("(https://giftwise-uy37.onrender.com)" in m.value for m in at.markdown)
+    assert any(
+        "(https://giftwise-uy37.onrender.com/perfect-gift.html)" in m.value for m in at.markdown
+    )
     home = at.get("link_button")[0]  # "← GiftWise home" at the top
     assert (home.proto.label, home.proto.url) == (
         "← GiftWise home",

@@ -40,8 +40,9 @@ browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (
   tab bar and a round + button on every screen
 
 - `landing/index.html`: the landing page, one static HTML file: the intro video, an example
-  "departures board" of birthdays, the app on a laptop and a phone, "How it works", gift tags.
-  See [landing/README.md](landing/README.md)
+  "departures board" of birthdays, the app on a laptop and a phone, "How it works", gift tags;
+  and `landing/perfect-gift.html`, a guide to choosing the perfect gift and when, with the
+  research behind it, a gift compass and a card writer. See [landing/README.md](landing/README.md)
 
 Only the backend reads and writes the database. The frontend only calls the backend's HTTP API.
 
@@ -108,7 +109,7 @@ What you can do there:
   "Share ideas on WhatsApp" so family does not buy the same thing, and their birthday as a calendar file
 - **Calendar**: the whole year month by month, "Add all birthdays to my calendar" (alerts a week
   and a day before), and a summary of the year in gifts
-- **Ideas**: AI gift suggestions, marked "Coming soon" (EX3)
+- **Ideas**: AI gift suggestions, marked "Coming soon" (EX3), with a link to the gift guide meanwhile
 - **Add a person** (the round + at the bottom right): name is required; everything else is optional
 
 Every save or delete can be undone from the bar at the top. At the bottom of every page:
@@ -117,7 +118,8 @@ the privacy policy, and "Delete my data", which deletes all of the user's people
 "or try it with sample people" to see the app filled in, then undo it; the landing page's
 "Try it in 10 seconds" does the same by opening the app with `?sample=1` (only on an empty list,
 once). The navigation is a tab bar at the bottom, on a phone and on a computer alike.
-"← GiftWise home" at the top and "About GiftWise" at the bottom open the landing page.
+"← GiftWise home" at the top and "About GiftWise" at the bottom open the landing page;
+"Gift guide" at the bottom opens the perfect-gift guide.
 
 Error states, to check by hand:
 
@@ -129,7 +131,8 @@ Error states, to check by hand:
 
 ## Live demo
 
-- Landing page: <https://giftwise-uy37.onrender.com> (Render, free static site)
+- Landing page: <https://giftwise-uy37.onrender.com> (Render, free static site), and the
+  gift guide: <https://giftwise-uy37.onrender.com/perfect-gift.html>
 - App: <https://giftwise.streamlit.app> (Streamlit Community Cloud)
 - API: <https://giftwise-api-sd3e.onrender.com/docs> (Render, free instance)
 

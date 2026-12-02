@@ -29,6 +29,7 @@ STATUSES = ["idea", "planned", "purchased", "given"]
 REACTIONS = [None, "loved", "liked", "meh"]
 UPCOMING_DAYS = 30
 LANDING_URL = "https://giftwise-uy37.onrender.com"  # the landing page (landing/ in this repo)
+GUIDE_URL = f"{LANDING_URL}/perfect-gift.html"  # how to choose the perfect gift, and when
 PAGES = {
     "home": "Home",
     "people": "People",
@@ -661,6 +662,12 @@ elif page == "calendar":
 
 elif page == "ideas":
     st.html(cards.coming_soon_html())
+    st.link_button(
+        "Meanwhile: read the perfect-gift guide",
+        GUIDE_URL,
+        width="stretch",
+        help="What research says people appreciate, a 30-day plan and a gift compass",
+    )
 
 # ---------- Add a person ----------
 
@@ -691,7 +698,10 @@ elif page == "add":
 
 st.html('<div class="gw-footer-line"></div>')
 privacy_col, delete_col = st.columns([3, 1], vertical_alignment="center")
-privacy_col.markdown(f"[About GiftWise]({LANDING_URL}) · [Privacy policy](/?page=privacy)")
+privacy_col.markdown(
+    f"[About GiftWise]({LANDING_URL}) · [Gift guide]({GUIDE_URL}) · "
+    "[Privacy policy](/?page=privacy)"
+)
 delete_col.button(
     "Delete my data",
     key="delete-my-data",

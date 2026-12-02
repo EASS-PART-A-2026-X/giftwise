@@ -84,7 +84,7 @@ Rules that matter:
 5. **PostHog**: create a project, copy its API key into the Streamlit secrets.
 6. **Landing page**: Render → New → Static Site → the mirror repository, branch `main`.
    Root Directory empty, Build Command `echo static`, Publish Directory `landing`. If its
-   address changes, update `LANDING_URL` in `frontend/streamlit_app.py`.
+   address changes, update `LANDING_URL` in `frontend/streamlit_app.py` (`GUIDE_URL` follows it).
 
 ## Check that it works
 
@@ -96,7 +96,8 @@ Rules that matter:
 - <https://giftwise.streamlit.app/?page=privacy> opens without signing in.
 - <https://giftwise-uy37.onrender.com> shows the landing page with the video; "Try it in 10
   seconds" opens the app, and on an empty list it adds the three sample people.
-- In the app, "← GiftWise home" (top) and "About GiftWise" (bottom) open the landing page.
+- In the app, "← GiftWise home" (top) and "About GiftWise" (bottom) open the landing page;
+  "Gift guide" (bottom) and the Ideas page open <https://giftwise-uy37.onrender.com/perfect-gift.html>.
 
 ## Day-to-day
 

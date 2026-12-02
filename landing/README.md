@@ -3,13 +3,15 @@
 Live at <https://giftwise-uy37.onrender.com>.
 
 One static page that introduces GiftWise and sends people to the app
-(<https://giftwise.streamlit.app>). The app links back to it: "About GiftWise" at the bottom
-of every page, and "New here?" on the sign-in screen. Plain HTML, CSS and a little JavaScript: no build step,
+(<https://giftwise.streamlit.app>). The app links back to it: "← GiftWise home" at the top,
+"About GiftWise" and "Gift guide" at the bottom of every page, "New here?" on the sign-in
+screen, and "Meanwhile: read the perfect-gift guide" on the Ideas page. Plain HTML, CSS and a little JavaScript: no build step,
 no dependencies.
 
 | File | What |
 | --- | --- |
 | `index.html` | the page: intro video, the celebrations board, the app on a laptop and a phone, "How it works", hints, gift tags |
+| `perfect-gift.html` | the guide: what research says people appreciate (with sources), a 30-day plan, a gift compass and a card writer |
 | `hero.mp4` | the intro video, muted and without sound track (about 3 MB) |
 | `hero-poster.jpg` | the video's first look, shown while it loads and to people who turned off motion |
 
