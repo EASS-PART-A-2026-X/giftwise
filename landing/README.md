@@ -1,0 +1,46 @@
+# GiftWise landing page
+
+One static page that introduces GiftWise and sends people to the app
+(<https://giftwise.streamlit.app>). Plain HTML, CSS and a little JavaScript: no build step,
+no dependencies.
+
+| File | What |
+| --- | --- |
+| `index.html` | the page: intro video, the celebrations board, the app on a laptop and a phone, "How it works", hints, gift tags |
+| `hero.mp4` | the intro video, muted and without sound track (about 3 MB) |
+| `hero-poster.jpg` | the video's first look, shown while it loads and to people who turned off motion |
+
+Every link to the app carries `?intro=seen`, so people who watched the video here do not see
+it again in the app. "Try it in 10 seconds" adds `&sample=1`, which opens the app with the
+three sample people.
+
+The board and the gift tags are examples (Noa, Avi, Maya), with dates counted from today.
+The page says so on the board and under the tags.
+
+## Run it locally
+
+```bash
+cd landing
+python3 -m http.server 8080
+```
+
+Then open <http://localhost:8080>.
+
+## Deploy (Render, free)
+
+Render → New → **Static Site** → the `deni-ing/giftwise` repository, branch `main`:
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `landing` |
+| Build Command | `echo static` |
+| Publish Directory | `.` |
+
+Every push to `main` that changes `landing/` redeploys it. A static site does not sleep.
+
+## Accessibility
+
+- People who turn off motion in their system get no animation and a still picture in place of
+  the video; the "How it works" story waits for them to press Play.
+- The video has a Pause button, every control is a real button or link with a visible focus
+  ring, and the board rows say what they open.
