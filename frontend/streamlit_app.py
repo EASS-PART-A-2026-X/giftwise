@@ -233,6 +233,12 @@ def gift_fields(key: str, gift: api.Gift | None = None) -> dict:
     }
 
 
+def landing_link() -> None:
+    """A small "back to the landing page" button at the top of every screen."""
+    with st.container(key="home-link"):
+        st.link_button("← GiftWise home", LANDING_URL, help="What GiftWise is and how it works")
+
+
 def add_sample_data(uid: str) -> None:
     created = []
     for person, gifts in sample.sample_people(date.today()):
@@ -295,6 +301,7 @@ if (
 if user is None:  # sign-in is on and nobody is signed in yet
     if st.session_state.pop("data_deleted", False):
         st.success("Your data was deleted and you are signed out.")
+    landing_link()
     st.html(
         f'<div class="gw-header">{style.LIGHTS}{style.TITLE}'
         f'<div class="gw-slogan" style="margin-bottom:22px">{intro.SLOGAN}</div>'
@@ -370,6 +377,7 @@ if st.query_params.get("sample") == "1":
         except api.BackendError as exc:
             show_error(exc)
 
+landing_link()
 st.html(
     f'<div class="gw-header">{style.LIGHTS}{style.TITLE}'
     f'<div class="gw-slogan">{intro.SLOGAN}</div></div>'

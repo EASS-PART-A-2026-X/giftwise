@@ -449,7 +449,7 @@ a[data-testid^="stBaseLinkButton"]:active { transform: scale(0.94); }
 [data-testid="stMain"] [data-testid="stMainBlockContainer"] {
     background: #F7F1E3 !important;
     position: relative;
-    padding-top: 2.6rem !important;
+    padding-top: 2rem !important;
 }
 [data-testid="stMain"] [data-testid="stMainBlockContainer"]::before {
     content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14px;
@@ -581,6 +581,17 @@ button[data-testid^="stBaseButton"]:focus-visible { outline-color: #D9A441 !impo
 .gw-wrapped-big { font: 900 30px/1.15 "Big Shoulders Display", Impact, sans-serif; color: #D9A441; }
 .st-key-undo-bar { background: #1F3A2B; border-radius: 12px; }
 .gw-footer-line { border-top-color: #D3C3A5; }
+
+/* "← GiftWise home": a small quiet button at the top left, back to the landing page */
+.st-key-home-link { margin-bottom: -0.4rem; }
+.st-key-home-link a[data-testid^="stBaseLinkButton"] {
+    min-height: 2.1rem !important; padding: 0.2rem 0.9rem !important;
+    border-radius: 999px !important;
+    box-shadow: none !important; background: transparent !important;
+    border: 1px solid rgba(42, 29, 20, .25) !important;
+}
+.st-key-home-link a[data-testid^="stBaseLinkButton"] p { font-size: 13px; color: #6B5A45; }
+.st-key-home-link a[data-testid^="stBaseLinkButton"]:hover p { color: #8E2B22; }
 
 </style>
 """.replace("__SPRING__", SPRING).replace("__FONTS__", FONTS)

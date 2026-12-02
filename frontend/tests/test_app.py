@@ -284,7 +284,7 @@ def test_people_list_search_and_open(backend):
 
 def test_person_page_shares_and_exports(backend):
     at = visit(start_app(backend, [NOA], gifts={1: [YOGA_MAT]}), "people", 1)
-    share = at.get("link_button")[0]
+    share = next(b for b in at.get("link_button") if "wa.me" in b.proto.url)
     assert "wa.me" in share.proto.url and "Yoga%20mat" in share.proto.url
     assert at.get("download_button")  # this birthday as a calendar file
 
@@ -571,6 +571,11 @@ def test_footer_links_to_the_privacy_policy(backend):
     at = start_app(backend)
     assert any("(/?page=privacy)" in m.value for m in at.markdown)
     assert any("(https://giftwise-uy37.onrender.com)" in m.value for m in at.markdown)
+    home = at.get("link_button")[0]  # "← GiftWise home" at the top
+    assert (home.proto.label, home.proto.url) == (
+        "← GiftWise home",
+        "https://giftwise-uy37.onrender.com",
+    )
 
 
 # ---------- the landing page's "Try it in 10 seconds" ----------
