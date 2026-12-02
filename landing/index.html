@@ -193,7 +193,7 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
     <a href="perfect-gift.html">THE PERFECT GIFT</a>
     <a href="#how">HOW IT WORKS</a>
     <a href="#tags">GIFT IDEAS</a>
-    <a class="cta" href="https://giftwise.streamlit.app/?intro=seen">CHECK IN →</a>
+    <a class="cta" href="https://giftwise.streamlit.app/?intro=seen" data-in-app="BACK TO MY LIST →">CHECK IN →</a>
   </nav>
 </header>
 
@@ -211,7 +211,7 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
     <h1 class="display">Nobody forgets a birthday <span class="it" style="color:var(--gold)">on purpose.</span></h1>
     <p class="lead">GiftWise remembers the people who matter, counts down to their birthdays and keeps every gift idea, so you never scramble at the last minute.</p>
     <div class="actions">
-      <a class="btn btn-red" href="https://giftwise.streamlit.app/?intro=seen">Open GiftWise</a>
+      <a class="btn btn-red" href="https://giftwise.streamlit.app/?intro=seen" data-in-app="Back to my list →">Open GiftWise</a>
       <a class="btn btn-line" href="#board" style="color:var(--paper)">See the board ↓</a>
     </div>
   </div>
@@ -371,7 +371,7 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
       <p class="mono" style="margin:0">Final call</p>
       <h2 class="display" style="font-size:clamp(56px,8vw,120px);margin-top:10px">Wrapped <span class="it">in time.</span></h2>
     </div>
-    <a class="btn btn-red" href="https://giftwise.streamlit.app/?intro=seen" style="min-height:60px;padding:0 34px;font-size:18px">Add your first person, free</a>
+    <a class="btn btn-red" href="https://giftwise.streamlit.app/?intro=seen" style="min-height:60px;padding:0 34px;font-size:18px" data-in-app="Back to my list →">Add your first person, free</a>
   </div>
 </section>
 </main>
@@ -548,6 +548,20 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
   } else {
     document.querySelectorAll(".reveal").forEach(function (n) { n.classList.add("in"); });
   }
+})();
+</script>
+<script>
+// Coming from the app (?from=app) means signed in: the buttons say "Back to my list".
+// The app's sign-in screen sends ?from=signin, which forgets it again.
+(function () {
+  var from = new URLSearchParams(location.search).get("from"), inApp = from === "app";
+  try {
+    if (from === "app") localStorage.setItem("gw-in-app", "1");
+    if (from === "signin") localStorage.removeItem("gw-in-app");
+    inApp = localStorage.getItem("gw-in-app") === "1";
+  } catch (e) {}
+  if (!inApp) return;
+  document.querySelectorAll("[data-in-app]").forEach(function (a) { a.textContent = a.getAttribute("data-in-app"); });
 })();
 </script>
 </body>

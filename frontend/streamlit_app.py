@@ -30,6 +30,11 @@ REACTIONS = [None, "loved", "liked", "meh"]
 UPCOMING_DAYS = 30
 LANDING_URL = "https://giftwise-uy37.onrender.com"  # the landing page (landing/ in this repo)
 GUIDE_URL = f"{LANDING_URL}/perfect-gift.html"  # how to choose the perfect gift, and when
+# ?from=app tells the landing page that this visitor is signed in, so its buttons say
+# "Back to my list" instead of "Check in". The sign-in screen sends ?from=signin instead.
+LANDING_FROM_APP = f"{LANDING_URL}/?from=app"
+GUIDE_FROM_APP = f"{GUIDE_URL}?from=app"
+LANDING_FROM_SIGN_IN = f"{LANDING_URL}/?from=signin"
 PAGES = {
     "home": "Home",
     "people": "People",
@@ -237,7 +242,9 @@ def gift_fields(key: str, gift: api.Gift | None = None) -> dict:
 def landing_link() -> None:
     """A small "back to the landing page" button at the top of every screen."""
     with st.container(key="home-link"):
-        st.link_button("← GiftWise home", LANDING_URL, help="What GiftWise is and how it works")
+        st.link_button(
+            "← GiftWise home", LANDING_FROM_APP, help="What GiftWise is and how it works"
+        )
 
 
 def add_sample_data(uid: str) -> None:
@@ -295,7 +302,7 @@ if user is None:  # sign-in is on and nobody is signed in yet
     form, picture = st.columns([1, 1.05], gap="large", vertical_alignment="center")
     with form:
         with st.container(key="home-link"):
-            st.link_button("← Back to the story", LANDING_URL, help="What GiftWise is")
+            st.link_button("← Back to the story", LANDING_FROM_SIGN_IN, help="What GiftWise is")
         st.html(style.sign_in_html(intro.SLOGAN))
         st.button(
             "Sign in with Google",
@@ -304,7 +311,7 @@ if user is None:  # sign-in is on and nobody is signed in yet
             width="stretch",
             on_click=auth.sign_in,
         )
-        st.html(style.sign_in_notes_html(LANDING_URL))
+        st.html(style.sign_in_notes_html(LANDING_FROM_SIGN_IN))
     with picture:
         st.html(style.SIGN_IN_PICTURE)
     if not st.session_state.get("sign_in_shown"):
@@ -655,7 +662,7 @@ elif page == "ideas":
     st.html(cards.coming_soon_html())
     st.link_button(
         "Meanwhile: read the perfect-gift guide",
-        GUIDE_URL,
+        GUIDE_FROM_APP,
         width="stretch",
         help="What research says people appreciate, a 30-day plan and a gift compass",
     )
@@ -690,7 +697,7 @@ elif page == "add":
 st.html('<div class="gw-footer-line"></div>')
 privacy_col, delete_col = st.columns([3, 1], vertical_alignment="center")
 privacy_col.markdown(
-    f"[About GiftWise]({LANDING_URL}) · [Gift guide]({GUIDE_URL}) · "
+    f"[About GiftWise]({LANDING_FROM_APP}) · [Gift guide]({GUIDE_FROM_APP}) · "
     "[Privacy policy](/?page=privacy)"
 )
 delete_col.button(

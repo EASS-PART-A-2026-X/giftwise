@@ -19,6 +19,10 @@ Every link to the app carries `?intro=seen`, so people who watched the video her
 it again in the app. "Try it in 10 seconds" adds `&sample=1`, which opens the app with the
 three sample people.
 
+The app links here with `?from=app` (signed in): the page remembers it in the browser
+(`localStorage`), and "Check in" and "Open GiftWise" become "Back to my list", on this page and
+the guide. The app's sign-in screen links with `?from=signin`, which clears it.
+
 The board and the gift tags are examples (Noa, Avi, Maya), with dates counted from today.
 The page says so on the board and under the tags.
 

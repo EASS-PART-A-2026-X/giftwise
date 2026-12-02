@@ -177,7 +177,7 @@ def test_ideas_page_says_coming_soon(backend):
     page = html_blocks(at)
     assert "Gift ideas by AI: coming soon" in page and "Coming soon" in page
     guide = next(b for b in at.get("link_button") if "perfect-gift" in b.proto.url)
-    assert guide.proto.url == "https://giftwise-uy37.onrender.com/perfect-gift.html"
+    assert guide.proto.url == "https://giftwise-uy37.onrender.com/perfect-gift.html?from=app"
 
 
 # ---------- sample data ----------
@@ -486,7 +486,7 @@ def test_sign_in_screen_when_login_is_on_and_nobody_signed_in(backend):
     assert at.button(key="sign-in").label == "Sign in with Google"
     page = html_blocks(at)
     assert "Welcome back to the people who matter." in page and "Big days." in page
-    assert at.get("link_button")[0].proto.url == "https://giftwise-uy37.onrender.com"
+    assert at.get("link_button")[0].proto.url == "https://giftwise-uy37.onrender.com/?from=signin"
     assert not at.get("button_group")  # no navigation, nothing of anyone's data
     assert not people.called  # and no backend call at all
 
@@ -561,14 +561,15 @@ def test_signed_in_user_is_signed_out_after_deleting(backend, monkeypatch):
 def test_footer_links_to_the_privacy_policy(backend):
     at = start_app(backend)
     assert any("(/?page=privacy)" in m.value for m in at.markdown)
-    assert any("(https://giftwise-uy37.onrender.com)" in m.value for m in at.markdown)
+    assert any("(https://giftwise-uy37.onrender.com/?from=app)" in m.value for m in at.markdown)
     assert any(
-        "(https://giftwise-uy37.onrender.com/perfect-gift.html)" in m.value for m in at.markdown
+        "(https://giftwise-uy37.onrender.com/perfect-gift.html?from=app)" in m.value
+        for m in at.markdown
     )
     home = at.get("link_button")[0]  # "← GiftWise home" at the top
     assert (home.proto.label, home.proto.url) == (
         "← GiftWise home",
-        "https://giftwise-uy37.onrender.com",
+        "https://giftwise-uy37.onrender.com/?from=app",
     )
 
 
