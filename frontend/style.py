@@ -1,6 +1,6 @@
 """The app's look on top of Streamlit's theme: rustic Christmas, like the landing page.
 
-Pure CSS, no data. Linen paper, a plaid ribbon, string lights, barn-red buttons that press
+Pure CSS, no data. Warm cream paper, a plaid ribbon, string lights, barn-red buttons that press
 down like real ones, and a wooden board for the next birthday. Buttons spring back when
 released (like an iPhone app); the navigation is a segmented control of icons.
 """
@@ -40,7 +40,7 @@ SPRIG = _svg_img(
 )
 
 # The title, with a pine sprig and holly berries (the landing page's logo).
-TITLE = f'<div class="gw-title">{SPRIG}GIFT<span>WISE</span></div>'
+TITLE = f'<div class="gw-title">{SPRIG}<b>GIFT<span>WISE</span></b></div>'
 
 
 def _lights() -> str:
@@ -254,7 +254,7 @@ a[data-testid^="stBaseLinkButton"]:active { transform: scale(0.94); }
     .gw-n { font-size: 22px; }
     .gw-l { font-size: 11px; white-space: normal; }
     .gw-title { font-size: 44px !important; }
-    .gw-title svg { width: 42px; height: 28px; }
+    .gw-title img { width: 42px; height: 28px; }
 }
 
 /* ---------- expanders (People list): a press feel on the header too ---------- */
@@ -447,10 +447,7 @@ a[data-testid^="stBaseLinkButton"]:active { transform: scale(0.94); }
 
 /* ================= rustic Christmas: the landing page's look (overrides above) ========== */
 [data-testid="stMain"] [data-testid="stMainBlockContainer"] {
-    background:
-        repeating-linear-gradient(0deg, rgba(120, 90, 50, .05) 0 1px, transparent 1px 4px),
-        repeating-linear-gradient(90deg, rgba(120, 90, 50, .05) 0 1px, transparent 1px 4px),
-        #F2E8D5 !important;
+    background: #F7F1E3 !important;
     position: relative;
     padding-top: 2.6rem !important;
 }
@@ -470,6 +467,7 @@ a[data-testid^="stBaseLinkButton"]:active { transform: scale(0.94); }
     font: 900 56px/1 "Big Shoulders Display", Impact, sans-serif; letter-spacing: 1px;
     color: #2A1D14;
 }
+.gw-title b { font-weight: inherit; }
 .gw-title span { color: #8E2B22; }
 .gw-slogan {
     font: italic 21px/1.3 "Instrument Serif", Georgia, serif; color: #6B5A45 !important;
