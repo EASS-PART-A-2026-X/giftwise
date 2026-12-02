@@ -200,18 +200,20 @@ a[data-testid^="stBaseLinkButton"]:active { transform: scale(0.94); }
 .st-key-page button:nth-child(5)::after { content: "Add a person" / ""; }
 .st-key-page button:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-/* the round + button: phones only */
-.st-key-fab { display: none; }
 
-/* ---------- phones: a bottom tab bar, a round + button, bigger touch targets ---------- */
+/* ---------- the phone layout, on every screen: a bottom tab bar and a round + button ---------- */
 @media (max-width: 640px) {
     [data-testid="stMainBlockContainer"] {
         margin: 0.8rem 0.6rem 6.5rem !important;
         padding: 1.2rem 1rem 1.6rem !important;
     }
+}
+[data-testid="stMain"] [data-testid="stMainBlockContainer"] { margin-bottom: 6.5rem !important; }
+@media all {
     .st-key-page {
-        position: fixed !important; left: 0; right: 0; bottom: 0; z-index: 999990;
-        width: 100vw !important; max-width: 100vw !important; margin: 0 !important;
+        position: fixed !important; left: 50%; transform: translateX(-50%); bottom: 0;
+        z-index: 999990; width: min(100vw, 736px) !important; max-width: 100vw !important;
+        margin: 0 !important;
         background: #fffdf8; border-radius: 20px 20px 0 0;
         box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.25);
         padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
@@ -234,7 +236,7 @@ a[data-testid^="stBaseLinkButton"]:active { transform: scale(0.94); }
     .st-key-page button:nth-child(4)::after { content: "Ideas" / ""; }
     .st-key-page button:nth-child(5) { display: none; }  /* the + button does this */
     .st-key-fab {
-        display: block; position: fixed; right: 16px;
+        display: block; position: fixed; right: max(16px, calc(50vw - 352px));
         bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 999991;
     }
     .st-key-fab button {
@@ -501,9 +503,8 @@ button[data-testid^="stBaseButton"]:focus-visible { outline-color: #D9A441 !impo
 .st-key-page button[aria-checked="true"] {
     background: #FBF6EA !important; color: #8E2B22 !important;
 }
-@media (min-width: 641px) { .st-key-page button::after { background: #2A1D14; } }
 .st-key-page button:nth-child(5)::before { color: #3E6B47; }
-@media (max-width: 640px) {
+@media all {
     .st-key-page { background: #FBF6EA; border-top: 3px solid #8E2B22; }
     .gw-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
     .gw-l { font-size: 9.5px; letter-spacing: .3px; white-space: normal; }
