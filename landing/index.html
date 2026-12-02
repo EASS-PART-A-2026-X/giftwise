@@ -235,7 +235,7 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
       <a class="btn btn-red" href="https://giftwise.streamlit.app/?intro=seen&amp;sample=1">
         <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 5v5l3 2"/></svg>Try it in 10 seconds</a>
       <a class="btn btn-line" href="https://giftwise.streamlit.app/?intro=seen">Build your own board</a>
-      <span style="font-size:15px;color:var(--muted);max-width:360px;line-height:1.5">The app opens with three sample people to look around. One click on Undo removes them.</span>
+      <span style="font-size:15px;color:var(--muted);max-width:360px;line-height:1.5">Already signed in with an empty list? The app opens with three sample people to look around, and Undo removes them. New here? Sign in first, then tap “or try it with sample people”.</span>
     </div>
   </div>
 </section>
@@ -344,7 +344,7 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
   <div class="wrap">
     <p class="mono" style="margin:0;color:var(--muted)">02 · Connect &amp; create</p>
     <h2 class="display reveal" style="font-size:clamp(52px,6vw,88px);margin-top:12px">Hints in. <span class="it" style="color:var(--red)">Gift tags out.</span></h2>
-    <p style="margin:18px 0 0;font-size:18px;line-height:1.55;max-width:600px;color:#4A3B2C">GiftWise reads the hints, the budget and last year's gift, and suggests ideas you can explain. Pick someone, or tap a name on the board:</p>
+    <p style="margin:18px 0 0;font-size:18px;line-height:1.55;max-width:600px;color:#4A3B2C">Soon GiftWise will read the hints, the budget and last year's gift, and suggest ideas you can explain. Here is the idea, with examples. Pick someone, or tap a name on the board:</p>
     <div class="chips" id="whoChips" role="group" aria-label="Choose a person"></div>
     <div class="tags" id="tagList" aria-live="polite"></div>
     <p class="mono" style="margin:28px 0 0;text-align:center;font-size:12px;color:var(--muted)">Example ideas · AI suggestions arrive in the next version</p>
@@ -483,8 +483,8 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
 
   // ---------- how it works ----------
   var steps = [
-    { num: "01", label: "Remember", kicker: "From something they said to something you keep.", l1: "Every hint.", l2: "Kept.", body: "Add the people you love: their birthday, what they like, what to avoid. Jot down a hint the moment you hear it.", note: "Only you see your list. Delete it all, any time, in one click.", caption: "One person. Everything you know." },
-    { num: "02", label: "Choose", kicker: "From the hints to the right gift.", l1: "More than", l2: "an idea.", body: "GiftWise turns their hints, your budget and last year's gift into ideas, each with a reason it fits. Keep the one you like.", note: "You decide. Every idea is a suggestion you can edit, save or skip.", caption: "A reason for every gift." },
+    { num: "01", label: "Remember", kicker: "From something they said to something you keep.", l1: "Every hint.", l2: "Kept.", body: "Add the people you love: their birthday, what they like, what to avoid. Jot down a hint the moment you hear it.", note: "Only you see your list. Delete it all, any time, from the bottom of any page.", caption: "One person. Everything you know." },
+    { num: "02", label: "Choose", kicker: "From the hints to the right gift.", l1: "More than", l2: "an idea.", body: "Save gift ideas for each person, with a price and a status, and see them against your budget. Coming soon: AI that turns their hints and last year's gift into ideas, each with a reason it fits.", note: "You decide. Every idea is yours to edit, keep or delete.", caption: "A reason for every gift." },
     { num: "03", label: "Celebrate", kicker: "From the idea to the big day.", l1: "Wrapped", l2: "in time.", body: "A reminder a week before, in your own calendar. Mark it bought, then given, and note how they liked it for next year.", note: "Works with Google, Apple and Outlook calendars.", caption: "On time, every time." }
   ];
   var how = document.getElementById("how");
