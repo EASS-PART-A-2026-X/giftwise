@@ -40,7 +40,7 @@ def gift_chip(gift: api.Gift) -> str:
     status = gift["status"]
     return (
         f'<span class="gw-chip gw-{status}">{STATUS_ICON[status]} '
-        f"{insights.STATUS_LABEL[status]}: {esc(gift['title'])}</span>"
+        f"{insights.STATUS_LABEL[status]}: <bdi>{esc(gift['title'])}</bdi></span>"
     )
 
 
@@ -239,10 +239,11 @@ def ideas_intro_html() -> str:
 
 def idea_card_html(idea: api.GiftIdea) -> str:
     return (
-        '<div class="gw-idea"><div class="gw-idea-top">'
-        f"<b>{esc(idea['title'])}</b>"
-        f'<span class="gw-idea-price">~₪{idea["price"]:,}</span></div>'
-        f"<p>{esc(idea['why'])}</p></div>"
+        # A card class of its own: "gw-idea" is the status class of an idea gift chip.
+        '<div class="gw-ai-idea"><div class="gw-ai-idea-top">'
+        f'<b dir="auto">{esc(idea["title"])}</b>'
+        f'<span class="gw-ai-idea-price">~₪{idea["price"]:,}</span></div>'
+        f'<p dir="auto">{esc(idea["why"])}</p></div>'
     )
 
 

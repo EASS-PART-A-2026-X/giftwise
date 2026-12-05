@@ -620,17 +620,17 @@ button[data-testid^="stBaseButton"]:focus-visible { outline-color: #D9A441 !impo
     border-radius: 14px;
 }
 .gw-badge-soon { border-radius: 6px; color: #2A1D14; background: #D9A441; }
-.gw-idea {
+.gw-ai-idea {
     background: #FBF6EA; border: 1.5px solid #D3C3A5; border-left: 6px solid #8E2B22;
     border-radius: 14px; padding: 14px 16px 6px;
 }
-.gw-idea-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-.gw-idea-top b { font-size: 18px; color: #2A1D14; }
-.gw-idea-price {
+.gw-ai-idea-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.gw-ai-idea-top b { font-size: 18px; color: #2A1D14; unicode-bidi: plaintext; }
+.gw-ai-idea-price {
     flex: none; font: 500 13px "DM Mono", ui-monospace, monospace; color: #1F3A2B;
     background: #DDE6D3; border-radius: 999px; padding: 3px 10px;
 }
-.gw-idea p { color: #5b4a36; margin: 6px 0 8px; line-height: 1.45; }
+.gw-ai-idea p { color: #5b4a36; margin: 6px 0 8px; line-height: 1.45; }
 /* the two buttons under an idea stay side by side, also on a phone */
 [class*="st-key-idea-"] [data-testid="stHorizontalBlock"] {
     flex-wrap: nowrap !important; gap: 8px;

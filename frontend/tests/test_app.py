@@ -141,7 +141,7 @@ def test_dashboard_tiles_and_next_birthday(backend):
     ]:
         assert f'<div class="gw-n">{number}</div><div class="gw-l">{label}</div>' in page
     assert "NEXT BIRTHDAY" in page and "Noa" in page and ">4 days<" in page
-    assert "Bought: Yoga mat" in page  # the gift sits inside the big card
+    assert "Bought: <bdi>Yoga mat</bdi>" in page  # the gift sits inside the big card
     assert "Budget: ₪150 of ₪200" in page
     assert "Get started" not in page  # birthday + gift: the checklist is done
     assert not [h for h in at.subheader if h.value == "Later this month"]  # nobody after Noa
