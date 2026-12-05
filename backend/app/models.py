@@ -157,6 +157,23 @@ class AppUser(SQLModel, table=True):
     last_seen: datetime = Field(default_factory=utcnow)
 
 
+class AIUsage(SQLModel, table=True):
+    """How many AI suggestion runs a user made on one day (a daily cap keeps costs bounded)."""
+
+    __table_args__ = (UniqueConstraint("owner", "day"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    owner: str = Field(index=True, max_length=255)
+    day: date
+    runs: int = 0
+
+
+class SuggestionsRequest(SQLModel):
+    model_config = ConfigDict(extra="forbid")
+
+    count: int = Field(default=4, ge=3, le=5)
+
+
 class ProfileUpdate(SQLModel):
     email: str | None = Field(default=None, max_length=320)
     name: str | None = Field(default=None, max_length=200)

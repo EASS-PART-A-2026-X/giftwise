@@ -73,3 +73,8 @@ def share_text(person: api.Person, gifts: list[api.Gift]) -> str:
 
 def whatsapp_url(text: str) -> str:
     return "https://wa.me/?text=" + quote(text)
+
+
+def shop_url(search: str) -> str:
+    """Google Shopping results for an AI idea's search phrase."""
+    return "https://www.google.com/search?tbm=shop&q=" + quote(search)

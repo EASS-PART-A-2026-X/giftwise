@@ -1,0 +1,57 @@
+# Basic CI: lint and test each service, then start all three with Docker Compose and
+# check the real path browser-less: backend -> ai-service (offline model) -> backend.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend, frontend, ai-service]
+    defaults:
+      run:
+        working-directory: ${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uvx ruff check .
+      - run: uv run pytest -q
+        env:
+          PYDANTIC_AI_NO_BANNER: "1"
+
+  compose:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker compose up --build --detach --wait --wait-timeout 180
+      - name: A person, then AI ideas through the backend
+        run: |
+          set -eu
+          curl -fsS -X POST localhost:8000/people -H "X-User: ci" -H "content-type: application/json" \
+            -d '{"name":"CI","relationship":"friend","interests":["yoga"],"default_budget":200}'
+          curl -fsS -X POST localhost:8000/people/1/suggestions -H "X-User: ci" | tee ideas.json
+          python3 -c "import json; assert len(json.load(open('ideas.json'))) == 4"
+          curl -fsS localhost:8501/_stcore/health
+      - name: The AI service down, ordinary data still works
+        run: |
+          set -eu
+          docker compose stop ai-service
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:8000/people/1/suggestions -H 'X-User: ci')" = 503
+          curl -fsS localhost:8000/people -H "X-User: ci"
+      - if: always()
+        run: docker compose logs --no-color | tail -n 200
+      - if: always()
+        run: docker compose down -v

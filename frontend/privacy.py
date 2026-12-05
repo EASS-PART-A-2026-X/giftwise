@@ -28,7 +28,20 @@ gift ideas for the people in your life.
 
 ### What we do with it
 
-Only show it back to you. We do not sell it, share it with anyone, or use it for ads.
+Only show it back to you. We do not sell it or use it for ads, and we share it with nobody,
+except for the AI gift ideas below.
+
+### AI gift ideas
+
+When you click "Suggest gifts", GiftWise sends an AI model only what the ideas need: the
+person's relationship to you, their age, interests, dislikes, your budget, and the titles
+of past gifts with how they were received. Never their name, birthday, notes, or anything
+about you. The answer is shown to you and saved only if you click "Save to their list".
+
+On the live site the model is Google Gemini, on its free plan. On that plan **Google may
+use what is sent to improve its products**, and people at Google may read it. So the data
+above is all that leaves GiftWise; if you prefer, simply don't use "Suggest gifts". Each
+user can ask for a limited number of suggestions a day.
 
 ### Usage statistics
 
@@ -37,7 +50,8 @@ carry a random id per visit and no names, birthdays, gift titles or other person
 
 ### Where it is stored
 
-The app runs on Streamlit Community Cloud and the data on Render (servers in the USA).
+The app runs on Streamlit Community Cloud, the server and the AI helper on Render, and the
+data in a Neon database (all in the USA).
 
 ### Deleting your data
 

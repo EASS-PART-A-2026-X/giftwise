@@ -177,15 +177,80 @@ def test_no_intro_video(backend):
     assert not intro_shown(at)
 
 
-def test_ideas_page_says_coming_soon(backend):
+IDEAS = [
+    {
+        "title": "Coffee grinder",
+        "why": "She loves fresh coffee.",
+        "price": 180,
+        "search": "grinder",
+    },
+    {"title": "Yoga retreat day", "why": "A day for her yoga.", "price": 200, "search": "yoga day"},
+    {"title": "Herbal tea set", "why": "Calm after practice.", "price": 90, "search": "tea set"},
+]
+
+
+def test_ideas_page_without_people_offers_to_add_one(backend):
     at = visit(start_app(backend), "ideas")
-    page = html_blocks(at)
-    assert "Gift ideas by AI: coming soon" in page and "Coming soon" in page
+    assert "Gift ideas by AI" in html_blocks(at)
+    assert has_button(at, "add-first-ideas") and not has_button(at, "suggest")
     guide = next(b for b in at.get("link_button") if "perfect-gift" in b.proto.url)
     assert guide.proto.url == "https://giftwise-uy37.onrender.com/perfect-gift.html?from=app"
 
 
-# ---------- sample data ----------
+def test_ai_ideas_show_and_one_is_saved(backend):
+    ask = backend.post("/people/1/suggestions").mock(return_value=httpx.Response(200, json=IDEAS))
+    save = backend.post("/people/1/gifts").mock(
+        return_value=httpx.Response(201, json={**YOGA_MAT, "title": "Coffee grinder"})
+    )
+    at = visit(start_app(backend, [NOA]), "ideas")
+    at.button(key="suggest").click().run()
+    assert not at.exception
+    assert ask.called and json.loads(ask.calls.last.request.content) == {"count": 4}
+    page = html_blocks(at)
+    assert "Coffee grinder" in page and "~₪180" in page
+    find = [b for b in at.get("link_button") if b.proto.label == "🔎 Find it"]
+    assert len(find) == 3 and find[0].proto.url.endswith("q=grinder")
+    at.button(key="save-idea-0").click().run()
+    assert json.loads(save.calls.last.request.content) == {
+        "title": "Coffee grinder",
+        "description": "She loves fresh coffee.",
+        "price": 180,
+        "status": "idea",
+        "source": "ai",
+    }
+    assert has_button(at, "saved-idea-0")  # shown as saved, cannot be saved twice
+
+
+def test_ai_down_shows_a_clear_message(backend):
+    backend.post("/people/1/suggestions").mock(
+        return_value=httpx.Response(
+            503,
+            json={"detail": "The AI helper is not available right now. Everything else works."},
+        )
+    )
+    at = visit(start_app(backend, [NOA]), "ideas")
+    at.button(key="suggest").click().run()
+    assert not at.exception
+    assert "Everything else works" in at.error[0].value
+    assert not has_button(at, "save-idea-0")
+
+
+def test_ai_daily_limit_is_explained(backend):
+    backend.post("/people/1/suggestions").mock(
+        return_value=httpx.Response(429, json={"detail": "You used today's 10 AI suggestions."})
+    )
+    at = visit(start_app(backend, [NOA]), "ideas")
+    at.button(key="suggest").click().run()
+    assert "today's 10 AI suggestions" in at.error[0].value
+
+
+def test_person_page_opens_ideas_for_that_person(backend):
+    avi = {**NOA, "id": 2, "name": "Avi"}
+    at = start_app(backend, [NOA, avi])
+    at = visit(at, "people")
+    at.button(key="open-2").click().run()
+    at.button(key="ideas-for-person").click().run()
+    assert at.selectbox[0].value == 2
 
 
 def test_sample_people_are_added_and_can_be_undone(backend):

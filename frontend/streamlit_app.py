@@ -1,7 +1,7 @@
 """GiftWise in the browser: a dashboard, people and their gifts, a calendar.
 
 Every backend call goes through api.py; this file never touches HTTP or the database.
-Pages: Home, People (a list, then one person's page), Calendar, Ideas (coming soon),
+Pages: Home, People (a list, then one person's page), Calendar, Ideas (AI gift ideas),
 and Add a person. Reversible changes offer Undo; plain successes show a short toast.
 """
 
@@ -94,6 +94,12 @@ def go(page: str, person: int | None = None) -> None:
     st.session_state["open_person"] = person
     if st.session_state.get("feedback_seen"):  # an Undo offer belongs to the page it came from
         st.session_state.pop("feedback", None)
+
+
+def open_ideas(person: int) -> None:
+    """The Ideas page, with this person already chosen."""
+    go("ideas")
+    st.session_state["ideas_for"] = person
 
 
 def keep_a_page_selected() -> None:
@@ -593,6 +599,14 @@ elif page == "people":
                 on_click="ignore",
             )
 
+        st.button(
+            f"✨ Gift ideas for {name}",
+            key="ideas-for-person",
+            width="stretch",
+            on_click=open_ideas,
+            args=(pid,),
+        )
+
         st.markdown("#### Gifts")
         if not their_gifts:
             st.caption("No gifts yet. Add the first idea below.")
@@ -722,12 +736,82 @@ elif page == "calendar":
     if summary_html:
         st.html(summary_html)
 
-# ---------- Ideas: AI suggestions (EX3) ----------
+# ---------- Ideas: AI gift ideas (the backend asks the AI service) ----------
 
 elif page == "ideas":
-    st.html(cards.coming_soon_html())
+    st.html(cards.ideas_intro_html())
+    if not people:
+        st.button(
+            "+ Add your first person",
+            key="add-first-ideas",
+            type="primary",
+            width="stretch",
+            on_click=go,
+            args=("add",),
+        )
+    else:
+        order = sorted(people, key=lambda p: (days_until.get(p["id"], 999), p["name"]))
+        names = {p["id"]: p["name"] for p in order}
+        ids = list(names)
+        wanted = st.session_state.get("ideas_for")
+        pid = st.selectbox(
+            "Gift ideas for",
+            ids,
+            index=ids.index(wanted) if wanted in ids else 0,
+            format_func=names.get,
+        )
+        st.session_state["ideas_for"] = pid
+        person = next(p for p in people if p["id"] == pid)
+        name = plain(person["name"])
+        if not person["interests"]:
+            st.caption(f"Tip: add {name}'s interests and dislikes on their page for better ideas.")
+        if st.button(
+            f"✨ Suggest gifts for {name}", key="suggest", type="primary", width="stretch"
+        ):
+            try:
+                with st.spinner(f"Thinking of gifts for {name}..."):
+                    ideas = api.suggest_gifts(uid, pid)
+            except api.BackendError as exc:
+                show_error(exc)
+            else:
+                st.session_state["ideas"] = {"person": pid, "ideas": ideas, "saved": []}
+                track("ai_ideas_shown", count=len(ideas))
+        shown = st.session_state.get("ideas")
+        if shown and shown["person"] == pid:
+            for n, idea in enumerate(shown["ideas"]):
+                with st.container(key=f"idea-{n}"):
+                    st.html(cards.idea_card_html(idea))
+                    save_col, find_col = st.columns(2)
+                    if n in shown["saved"]:
+                        save_col.button("✓ Saved", key=f"saved-idea-{n}", disabled=True)
+                    elif save_col.button(
+                        "Save to their list", key=f"save-idea-{n}", width="stretch"
+                    ):
+                        gift = {
+                            "title": idea["title"],
+                            "description": idea["why"],
+                            "price": idea["price"],
+                            "status": "idea",
+                            "source": "ai",
+                        }
+                        try:
+                            api.create_gift(uid, pid, gift)
+                        except api.BackendError as exc:
+                            show_error(exc)
+                        else:
+                            shown["saved"].append(n)
+                            track("ai_idea_saved")
+                            done(f'Saved "{idea["title"]}" to {name}\'s ideas.')
+                    find_col.link_button(
+                        "🔎 Find it", insights.shop_url(idea["search"]), width="stretch"
+                    )
+            st.caption(
+                "Ideas by AI: check prices and details before buying. GiftWise sends the AI "
+                "only the relationship, age, interests, dislikes, budget and past gift titles, "
+                "never names."
+            )
     st.link_button(
-        "Meanwhile: read the perfect-gift guide",
+        "Read the perfect-gift guide",
         GUIDE_FROM_APP,
         width="stretch",
         help="What research says people appreciate, a 30-day plan and a gift compass",

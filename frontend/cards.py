@@ -228,13 +228,21 @@ def year_summary_html(summary: dict) -> str:
     )
 
 
-def coming_soon_html() -> str:
+def ideas_intro_html() -> str:
     return (
         '<div class="gw-soon-card"><div class="gw-empty-icon">✨</div>'
-        "<h3>Gift ideas by AI: coming soon</h3>"
-        "<p>GiftWise will suggest gifts for each person from their interests, your budget, "
-        "and how they liked past gifts. You pick one and it lands in their list.</p>"
-        '<span class="gw-badge-soon">Coming soon</span></div>'
+        "<h3>Gift ideas by AI</h3>"
+        "<p>Pick a person. GiftWise suggests gifts from their interests, your budget and how "
+        "they liked past gifts. Save the ones you like to their list.</p></div>"
+    )
+
+
+def idea_card_html(idea: api.GiftIdea) -> str:
+    return (
+        '<div class="gw-idea"><div class="gw-idea-top">'
+        f"<b>{esc(idea['title'])}</b>"
+        f'<span class="gw-idea-price">~₪{idea["price"]:,}</span></div>'
+        f"<p>{esc(idea['why'])}</p></div>"
     )
 
 

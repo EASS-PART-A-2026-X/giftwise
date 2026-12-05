@@ -101,6 +101,13 @@ def _field_problem(err: dict) -> str:
     return f"{fields[-1]}: {msg}" if fields else msg
 
 
+def _detail(response: httpx.Response) -> Any:
+    try:
+        return response.json().get("detail")
+    except ValueError:
+        return None
+
+
 def _friendly(response: httpx.Response) -> str:
     match response.status_code:
         case 422:
@@ -116,6 +123,8 @@ def _friendly(response: httpx.Response) -> str:
         case 404:
             what = response.json().get("detail", "That item was not found")
             return f"{what}: it may have been deleted. Reload the page."
+        case 429 | 502 | 503 if isinstance(_detail(response), str):
+            return _detail(response)  # the backend wrote these for people (AI limits, AI down)
         case code:  # any other status; the pattern names it `code`
             return f"The backend failed ({code}). Check its logs."
 
@@ -251,3 +260,23 @@ def notification_code(user: str) -> str:
 def notifications_off(user: str) -> int:
     """Stop notifications on every phone of this user. Returns how many were removed."""
     return _json(_request("DELETE", "/notifications/devices", user))["removed"]
+
+
+# ---------- AI gift ideas ----------
+
+# The backend waits up to ~45 s per AI attempt and may retry; never give up before it.
+AI_TIMEOUT = httpx.Timeout(150.0, connect=2.0)
+
+
+class GiftIdea(TypedDict):
+    """One AI idea (not saved: saving is create_gift with source "ai")."""
+
+    title: str
+    why: str
+    price: int
+    search: str
+
+
+def suggest_gifts(user: str, person_id: int, count: int = 4) -> list[GiftIdea]:
+    path = f"/people/{person_id}/suggestions"
+    return _json(_request("POST", path, user, json={"count": count}, timeout=AI_TIMEOUT))

@@ -24,9 +24,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import ValidationError
 from sqlmodel import Session, SQLModel, col, select
 
+from .ai_client import (
+    AIClientDep,
+    AIServiceBadOutput,
+    AIServiceUnavailable,
+    GiftIdea,
+    profile_for,
+)
 from .birthdays import next_birthday
 from .db import get_session, init_db
 from .models import (
+    AIUsage,
     AppUser,
     DeviceCreate,
     Gift,
@@ -44,6 +52,7 @@ from .models import (
     PushDevice,
     Relation,
     SentNotice,
+    SuggestionsRequest,
     UpcomingBirthday,
     utcnow,
 )
@@ -271,7 +280,7 @@ def delete_my_data(session: SessionDep, owner: OwnerDep) -> dict[str, int]:
     people = session.exec(select(Person).where(Person.owner == owner)).all()
     for person in people:
         session.delete(person)  # their gifts go with them
-    for table in (PushDevice, LinkCode, SentNotice):  # phones, codes, notification history
+    for table in (PushDevice, LinkCode, SentNotice, AIUsage):  # phones, codes, history, AI use
         for row in session.exec(select(table).where(table.owner == owner)).all():
             session.delete(row)
     session.flush()  # the people go first: they point to the user row
@@ -510,3 +519,48 @@ def run_notifications(session: SessionDep, today: IsraelTodayDep, send: SenderDe
         "failed": failed,
         "removed": removed,
     }
+
+
+# ---------- AI gift ideas (the ai-service proposes; nothing is saved here) ----------
+
+AI_DAILY_LIMIT = int(os.getenv("AI_DAILY_LIMIT", "10"))
+
+
+@app.post("/people/{person_id}/suggestions", response_model=list[GiftIdea])
+def suggest_gifts(
+    person_id: IdPath,
+    session: SessionDep,
+    owner: OwnerDep,
+    today: TodayDep,
+    ai: AIClientDep,
+    data: SuggestionsRequest | None = None,
+) -> list[GiftIdea]:
+    """Gift ideas for one person. Saving one is an ordinary POST .../gifts with source "ai"."""
+    person = get_person_or_404(session, person_id, owner)
+    usage = session.exec(
+        select(AIUsage).where(AIUsage.owner == owner, AIUsage.day == today)
+    ).first() or AIUsage(owner=owner, day=today)
+    if usage.runs >= AI_DAILY_LIMIT:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"You used today's {AI_DAILY_LIMIT} AI suggestions. More tomorrow.",
+        )
+    profile = profile_for(person, today, (data or SuggestionsRequest()).count)
+    session.commit()  # never hold a transaction open across a slow network call
+    try:
+        ideas = ai.suggest(profile)
+    except AIServiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The AI helper is not available right now. Everything else works.",
+        ) from exc
+    except AIServiceBadOutput as exc:
+        usage.runs += 1  # the model ran (and may have cost something)
+        save(session, usage)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The AI helper gave an answer we could not use. Try again.",
+        ) from exc
+    usage.runs += 1
+    save(session, usage)
+    return ideas

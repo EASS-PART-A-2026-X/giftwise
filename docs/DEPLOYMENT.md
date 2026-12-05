@@ -9,6 +9,8 @@ something breaks. No secret values are written here: only their names and where 
 browser ──▶ Streamlit Community Cloud ──HTTPS──▶ Render (Docker) ──▶ Neon PostgreSQL
             giftwise.streamlit.app               giftwise-api-sd3e     project "giftwise"
                  │                                .onrender.com         AWS US East 2 (Ohio)
+                 │                                     │
+                 │                                     └──HTTPS──▶ Render (Docker): giftwise-ai ──▶ Google Gemini
                  ├──▶ Google sign-in (OAuth)
                  └──▶ PostHog (usage events, no personal data)
 
@@ -21,6 +23,7 @@ browser ──▶ Render static site ──links──▶ the app
 | Landing page | Render static site | `deni-ing/giftwise`, branch `main` | no root directory, publish directory `landing`, build command `echo static`; does not sleep |
 | Frontend | Streamlit Community Cloud | `deni-ing/giftwise`, branch `main` | main file `frontend/streamlit_app.py`, Python 3.14 |
 | Backend | Render web service | `deni-ing/giftwise`, branch `main` | Docker, root directory `backend`, region Ohio, health check `/health` |
+| AI service | Render web service | `deni-ing/giftwise`, branch `main` | Docker, root directory `ai-service`, region Ohio, health check `/health`; sleeps when idle |
 | Database | Neon | | PostgreSQL, the backend creates the tables on startup |
 | Sign-in | Google Cloud project "GiftWise" | | OAuth client "Web application", app published (In production) |
 | Analytics | PostHog (US) | | events listed in the README |
@@ -50,6 +53,11 @@ deploy nothing.
 | `VAPID_SUBJECT` | Render | `mailto:` + a contact email; push services use it if something goes wrong |
 | `CRON_TOKEN` | Render and cron-job.org | random value; only a caller that sends it can start the daily notifications run |
 | `LANDING_ORIGIN` | Render (optional) | `https://giftwise-uy37.onrender.com` (the default): the site allowed to register phones |
+| `AI_SERVICE_URL` | Render (backend) | the AI service's address, e.g. `https://giftwise-ai-xxxx.onrender.com` |
+| `AI_READ_TIMEOUT` | Render (backend) | `75`: the AI service may need up to a minute to wake |
+| `AI_DAILY_LIMIT` | Render (backend) | AI suggestion runs per user per day (default `10`) |
+| `AI_MODEL` | Render (AI service) | `google:gemini-flash-latest` |
+| `GOOGLE_API_KEY` | Render (AI service) | the Gemini key from Google AI Studio |
 | `BACKEND_URL` | Streamlit | `https://giftwise-api-sd3e.onrender.com` |
 | `POSTHOG_API_KEY`, `POSTHOG_HOST` | Streamlit | PostHog project key and `https://us.i.posthog.com` |
 | `[auth]` table | Streamlit | `redirect_uri`, `cookie_secret`, `client_id`, `client_secret`, `server_metadata_url` |
@@ -132,9 +140,14 @@ Two parts fall asleep on the free plans, and each has its own alarm clock:
 The landing page (a static site) and Neon (wakes in about a second) need nothing.
 
 Setting up cron-job.org: sign up, Create cronjob, URL
-`https://giftwise-api-sd3e.onrender.com/health`, every 10 minutes, save. Its history should show
-`200 OK`. Keeping one free service awake all month uses about 744 of Render's 750 free hours per
-workspace, so do not keep a second free web service awake the same way.
+`https://giftwise-api-sd3e.onrender.com/health`, every 10 minutes **from 07:00 to 23:59 Israel
+time** (Custom schedule: hours 7–23), save. Its history should show `200 OK`.
+
+Why not all night: Render gives 750 free hours per workspace per month, shared by all its free
+web services. The backend awake around the clock would use about 744 of them, leaving nothing
+for the AI service. Awake 17 hours a day it uses about 530, and the AI service (asleep unless
+someone asks for ideas, then awake 15 minutes) has the rest. At night the backend sleeps and
+the first visitor waits about a minute. Never keep the AI service awake.
 
 The Action runs in the `deni-ing/giftwise` mirror only (the course repository skips it). To try
 it by hand: GitHub → the mirror → Actions → "Keep the app awake" → Run workflow.
@@ -179,9 +192,28 @@ Set it up once:
 
 Changing the VAPID keys turns off every linked phone: each one has to be linked again.
 
+## AI service
+
+Set up once (Render → New → Web Service → the `deni-ing/giftwise` repository):
+
+1. Name `giftwise-ai`, language **Docker**, branch `main`, region **Ohio**, root directory
+   `ai-service`, instance type **Free**, health check path `/health`.
+2. Environment: `AI_MODEL` = `google:gemini-flash-latest`, `GOOGLE_API_KEY` = the key from
+   [Google AI Studio](https://aistudio.google.com/apikey) (Get API key → Create). Create it.
+3. When it is live, copy its address, and in the **backend** service's Environment add
+   `AI_SERVICE_URL` = that address and `AI_READ_TIMEOUT` = `75`. Save (the backend redeploys).
+4. Check: in the app, Ideas → Suggest gifts. The first one after a quiet time takes up to a
+   minute (the AI service wakes up); then a few seconds.
+
+The Gemini free plan has a quota per day and per minute; when it is used up, the app shows "The
+AI helper is not available right now". On the free plan, Google may use what is sent to improve
+its products; the privacy policy says so, and the backend sends no names. Turning on billing
+in Google AI Studio changes that (and charges per use).
+
 ## Free-plan limits
 
-- Render sleeps after 15 minutes without requests; waking takes up to a minute.
+- Render sleeps after 15 minutes without requests; waking takes up to a minute. 750 free
+  hours a month per workspace, shared by the backend and the AI service (see "Keep it awake").
 - Neon scales to zero when idle and wakes in about a second; 1 GB of storage per project.
 - Google: unverified apps show no logo on the consent screen.
 
