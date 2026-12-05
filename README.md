@@ -24,7 +24,9 @@ browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (
 - `backend/app/birthdays.py`: birthday date logic (leap years, year wrap)
 - `backend/app/main.py`: HTTP endpoints
 
-- `frontend/api.py`: the only frontend file that talks HTTP; turns backend errors into sentences
+- `frontend/api.py`: the only frontend file that talks HTTP; turns backend errors into sentences.
+  For speed it keeps one connection pool, loads all gifts in one call (`GET /gifts`) and keeps
+  each user's reads for a minute; any change the user makes drops their copy at once
 - `frontend/streamlit_app.py`: the screens (Home, People, Calendar, Ideas, Add a person), navigation and Undo
 - `frontend/analytics.py`: the only file that talks to PostHog (off without a key)
 - `frontend/auth.py`: who the user is (Google sign-in via `st.login`, or one local user)
@@ -325,6 +327,7 @@ backend has `API_TOKEN` set, it also needs `Authorization: Bearer <API_TOKEN>` (
 | DELETE | `/people/{id}` (also deletes their gifts) | 204 | 404, 422 |
 | POST | `/people/{id}/gifts` | 201 | 404, 422 |
 | GET | `/people/{id}/gifts` (optional `?status=`) | 200 | 404, 422 |
+| GET | `/gifts`: every gift of every person of this user, newest first (the app loads them in one call) | 200 | 422 |
 | GET | `/gifts/{id}` | 200 | 404, 422 |
 | PATCH | `/gifts/{id}` | 200 | 404, 422 |
 | DELETE | `/gifts/{id}` | 204 | 404, 422 |

@@ -155,3 +155,17 @@ def test_deleting_a_person_deletes_their_gifts(client, make_person, make_gift):
     assert client.delete(f"/people/{noa['id']}").status_code == 204
     assert client.get(f"/gifts/{noa_gift['id']}").status_code == 404
     assert client.get(f"/gifts/{omer_gift['id']}").status_code == 200  # others untouched
+
+
+def test_all_gifts_in_one_call_only_mine(client, make_person, make_gift):
+    noa, dan = make_person(name="Noa")["id"], make_person(name="Dan")["id"]
+    make_gift(noa, title="Mat")
+    make_gift(dan, title="Book")
+    other = client.post(
+        "/people", json={"name": "Avi", "relationship": "friend"}, headers={"X-User": "user-b"}
+    ).json()["id"]
+    client.post(f"/people/{other}/gifts", json={"title": "Secret"}, headers={"X-User": "user-b"})
+    response = client.get("/gifts")
+    assert response.status_code == 200
+    assert sorted(g["title"] for g in response.json()) == ["Book", "Mat"]
+    assert {g["person_id"] for g in response.json()} == {noa, dan}

@@ -6,7 +6,10 @@ all visitors from one Python process, so a module-level "current user" would lea
 between them.
 """
 
+import copy
 import os
+import threading
+import time
 from typing import Any, TypedDict
 
 import httpx
@@ -15,6 +18,23 @@ BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
 API_TOKEN = os.getenv("API_TOKEN", "")  # proves to the backend that this is our frontend
 TIMEOUT = httpx.Timeout(10.0, connect=2.0)
 NOT_SENT = (httpx.ConnectError, httpx.ConnectTimeout, httpx.UnsupportedProtocol)
+
+# Speed: one connection pool for all calls (no new TLS handshake per call), and the page's
+# reads kept for a minute. Any change a user makes (POST/PATCH/PUT/DELETE) drops their
+# copy at once, so they always see their own changes; another device's changes show within
+# CACHE_SECONDS.
+CACHE_SECONDS = 60
+_client = httpx.Client(timeout=TIMEOUT, limits=httpx.Limits(max_keepalive_connections=20))
+_lock = threading.Lock()
+_changes: dict[str, int] = {}  # user -> how many changes they made
+_cache: dict[tuple, tuple[int, float, Any]] = {}  # (user, path, params) -> (changes, when, data)
+
+
+def forget(user: str | None = None) -> None:
+    """Drop the kept reads (of one user, or everyone's)."""
+    with _lock:
+        for key in [k for k in _cache if user is None or k[0] == user]:
+            del _cache[key]
 
 
 class Person(TypedDict):
@@ -106,8 +126,11 @@ def _request(method: str, path: str, user: str, **kwargs) -> httpx.Response:
     if API_TOKEN:
         headers["Authorization"] = f"Bearer {API_TOKEN}"
     kwargs["headers"] = headers
+    if method != "GET":
+        with _lock:
+            _changes[user] = _changes.get(user, 0) + 1  # this user's kept reads are now old
     try:
-        response = httpx.request(method, f"{BACKEND_URL}{path}", **kwargs)
+        response = _client.request(method, f"{BACKEND_URL}{path}", **kwargs)
     except NOT_SENT as exc:  # refused, DNS, connect timeout, URL without http://
         raise BackendUnavailable(
             f"Cannot reach the backend at {BACKEND_URL}. "
@@ -136,15 +159,29 @@ def _json(response: httpx.Response) -> Any:
         ) from exc
 
 
+def _cached_json(user: str, path: str, params: dict | None = None) -> Any:
+    """GET, or this user's copy from the last minute if they changed nothing since."""
+    key = (user, path, tuple(sorted((params or {}).items())))
+    with _lock:
+        changes = _changes.get(user, 0)
+        kept = _cache.get(key)
+    if kept and kept[0] == changes and time.monotonic() - kept[1] < CACHE_SECONDS:
+        return copy.deepcopy(kept[2])
+    data = _json(_request("GET", path, user, params=params))
+    with _lock:
+        _cache[key] = (changes, time.monotonic(), data)
+    return copy.deepcopy(data)
+
+
 # ---------- people ----------
 
 
 def list_people(user: str) -> list[Person]:
-    return _json(_request("GET", "/people", user))
+    return _cached_json(user, "/people")
 
 
 def upcoming_birthdays(user: str, days: int = 30) -> list[Upcoming]:
-    return _json(_request("GET", "/people/upcoming", user, params={"days": days}))
+    return _cached_json(user, "/people/upcoming", {"days": days})
 
 
 def create_person(user: str, person: dict) -> Person:
@@ -170,6 +207,16 @@ def delete_my_data(user: str) -> int:
 
 
 # ---------- gifts ----------
+
+
+def all_gifts(user: str, people: list[Person]) -> list[Gift]:
+    """Every gift of this user in one call (an older backend: one call per person)."""
+    try:
+        return _cached_json(user, "/gifts")
+    except BackendError as exc:
+        if exc.status != 404:
+            raise
+        return [g for p in people for g in list_gifts(user, p["id"])]
 
 
 def list_gifts(user: str, person_id: int) -> list[Gift]:

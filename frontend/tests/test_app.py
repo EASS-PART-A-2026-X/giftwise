@@ -8,6 +8,7 @@ import pytest
 import respx
 from streamlit.testing.v1 import AppTest
 
+import api
 from api import BACKEND_URL as BASE  # the URL api.py really calls
 
 APP = "../streamlit_app.py"  # resolved relative to THIS test file
@@ -42,6 +43,7 @@ YOGA_MAT = {
 
 @pytest.fixture
 def backend():
+    api.forget()  # no reads kept from the last test
     with respx.mock(base_url=BASE, assert_all_called=False) as mock:
         yield mock
 
@@ -52,6 +54,8 @@ def start_app(backend, people=(), upcoming=(), gifts=None) -> AppTest:
     backend.get("/people").mock(return_value=httpx.Response(200, json=list(people)))
     backend.get("/people/upcoming").mock(return_value=httpx.Response(200, json=list(upcoming)))
     backend.get("/notifications").mock(return_value=httpx.Response(200, json={"devices": 0}))
+    every_gift = [g for p in people for g in gifts.get(p["id"], [])]
+    backend.get("/gifts").mock(return_value=httpx.Response(200, json=every_gift))
     for person in people:
         backend.get(f"/people/{person['id']}/gifts").mock(
             return_value=httpx.Response(200, json=gifts.get(person["id"], []))
@@ -587,6 +591,7 @@ def test_sample_link_fills_an_empty_list_once(backend):
     )
     backend.get("/people").mock(return_value=httpx.Response(200, json=[]))
     backend.get("/people/upcoming").mock(return_value=httpx.Response(200, json=[]))
+    backend.get("/gifts").mock(return_value=httpx.Response(200, json=[]))
     at = AppTest.from_file(APP, default_timeout=30)
     at.query_params["sample"] = "1"
     at.run()
@@ -600,7 +605,7 @@ def test_sample_link_leaves_a_list_that_has_people(backend):
     post = backend.post("/people").mock(return_value=httpx.Response(201, json=NOA))
     backend.get("/people").mock(return_value=httpx.Response(200, json=[NOA]))
     backend.get("/people/upcoming").mock(return_value=httpx.Response(200, json=[]))
-    backend.get("/people/1/gifts").mock(return_value=httpx.Response(200, json=[]))
+    backend.get("/gifts").mock(return_value=httpx.Response(200, json=[]))
     at = AppTest.from_file(APP, default_timeout=30)
     at.query_params["sample"] = "1"
     at.run()
@@ -659,3 +664,34 @@ def test_local_user_sends_no_profile(backend):
     profile = backend.put("/me")
     start_app(backend, [NOA])
     assert not profile.called  # sign-in is off: no email to save
+
+
+# ---------- speed: one call for all gifts, reads kept until something changes ----------
+
+
+def test_page_loads_all_gifts_in_one_call(backend):
+    one_by_one = backend.get(url__regex=r"/people/\d+/gifts$")
+    at = start_app(backend, [NOA, {**NOA, "id": 2, "name": "Dan"}], gifts={1: [YOGA_MAT]})
+    assert not at.exception
+    assert not one_by_one.called
+
+
+def test_reads_are_kept_until_a_change(backend):
+    people = backend.get("/people").mock(return_value=httpx.Response(200, json=[NOA]))
+    backend.get("/people/upcoming").mock(return_value=httpx.Response(200, json=[]))
+    backend.get("/gifts").mock(return_value=httpx.Response(200, json=[]))
+    api.list_people("u")
+    api.list_people("u")
+    assert people.call_count == 1  # the second read came from the kept copy
+    backend.patch("/people/1").mock(return_value=httpx.Response(200, json=NOA))
+    api.update_person("u", 1, {"name": "Noa"})
+    api.list_people("u")
+    assert people.call_count == 2  # a change drops the kept copy
+    api.list_people("someone-else")
+    assert people.call_count == 3  # never shared between users
+
+
+def test_old_backend_without_all_gifts_still_works(backend):
+    backend.get("/gifts").mock(return_value=httpx.Response(404, json={"detail": "Not Found"}))
+    backend.get("/people/1/gifts").mock(return_value=httpx.Response(200, json=[YOGA_MAT]))
+    assert api.all_gifts("u", [NOA]) == [YOGA_MAT]

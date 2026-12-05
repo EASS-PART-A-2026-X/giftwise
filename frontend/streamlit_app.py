@@ -420,7 +420,9 @@ try:
     with st.spinner("Loading your people and gifts..."):
         people = api.list_people(uid)
         upcoming = api.upcoming_birthdays(uid, UPCOMING_DAYS)
-        gifts = {p["id"]: api.list_gifts(uid, p["id"]) for p in people}
+        gifts: dict[int, list[api.Gift]] = {p["id"]: [] for p in people}
+        for gift in api.all_gifts(uid, people):  # newest first, like each person's page
+            gifts.setdefault(gift["person_id"], []).append(gift)
 except api.BackendError as exc:
     show_error(exc)
     st.stop()  # nothing else on this page works without the backend

@@ -291,6 +291,18 @@ def create_gift(person_id: IdPath, data: GiftCreate, session: SessionDep, owner:
     return save(session, Gift.model_validate(data, update={"person_id": person_id}))
 
 
+@app.get("/gifts", response_model=list[GiftRead])
+def list_all_gifts(session: SessionDep, owner: OwnerDep) -> list[Gift]:
+    """Every gift of every person of this user, in one call (the app's start page needs all)."""
+    query = (
+        select(Gift)
+        .join(Person)
+        .where(Person.owner == owner)
+        .order_by(col(Gift.created_at).desc(), col(Gift.id).desc())
+    )
+    return list(session.exec(query).all())
+
+
 @app.get("/people/{person_id}/gifts", response_model=list[GiftRead])
 def list_gifts(
     person_id: IdPath,
