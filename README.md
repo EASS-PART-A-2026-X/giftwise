@@ -142,7 +142,8 @@ visitor first sees a two-part sign-in screen: "Welcome back to the people who ma
 What you can do there:
 
 - **Home**: a get-started checklist, counts (people, birthdays in 30 days, money spent this year),
-  the next birthday with its budget bar and last year's gift, and who else is coming up
+  the next birthday with its budget bar and last year's gift (several people on the same day share
+  one board, with their gift ideas for up to 3 people and names only above that), and who else is coming up
 - **People**: search, then open a person: their gifts (with status and reaction), budget,
   "Share ideas on WhatsApp" so family does not buy the same thing, and their birthday as a calendar file
 - **Calendar**: the whole year month by month, "Add all birthdays to my calendar" (alerts a week
@@ -362,7 +363,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `77 passed`, `All checks passed!` and `... files already formatted`. These need no running
+Expected: `79 passed`, `All checks passed!` and `... files already formatted`. These need no running
 server: `tests/test_app.py` runs the page with Streamlit's `AppTest` and fakes the backend with
 `respx`, checking the exact JSON each form sends, every error message, navigation and Undo.
 `tests/test_helpers.py` checks the money sums, the calendar file and the sample data.

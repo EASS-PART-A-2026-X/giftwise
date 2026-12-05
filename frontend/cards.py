@@ -124,6 +124,42 @@ def next_up_html(item: api.Upcoming, gifts: list[api.Gift], year: int) -> str:
     )
 
 
+SHOW_IDEAS_UP_TO = 3  # a shared board lists gift ideas for up to 3 people, then names only
+
+
+def shared_day_html(items: list[api.Upcoming], gifts: dict[int, list[api.Gift]], year: int) -> str:
+    """One board for everyone whose birthday is on the same, nearest day."""
+    first = items[0]
+    day = date.fromisoformat(first["next_birthday"]).strftime("%A %d %B")
+    with_ideas = len(items) <= SHOW_IDEAS_UP_TO
+    rows = []
+    for item in items:
+        person = item["person"]
+        theirs = gifts.get(person["id"], [])
+        open_gifts = [g for g in theirs if g["status"] != "given" or insights.gift_year(g) == year]
+        ideas = ""
+        if with_ideas:
+            ideas = gift_chips(open_gifts) or (
+                '<div class="gw-chips"><span class="gw-chip">No gift ideas yet</span></div>'
+            )
+        rows.append(
+            f'<div class="gw-shared-row"><div><b dir="auto">{esc(person["name"])}</b>'
+            f' <span class="gw-sub">turns {item["turning"]}</span></div>{ideas}</div>'
+        )
+    body = "".join(rows)
+    if not with_ideas:
+        body = f'<div class="gw-shared-names">{body}</div>'
+    return (
+        '<div class="gw-hero gw-shared"><div class="gw-hero-top">'
+        f'<div><div class="gw-k">NEXT BIRTHDAYS</div>'
+        f'<div class="gw-name">{len(items)} birthdays</div>'
+        f'<div class="gw-sub">{day}</div></div>'
+        '<div class="gw-right"><div class="gw-k">IN</div>'
+        f'<div class="gw-count">{countdown(first["days_until"])}</div></div></div>'
+        f'<div class="gw-hero-ideas">{body}</div></div>'
+    )
+
+
 def later_row_html(item: api.Upcoming, gifts: list[api.Gift]) -> str:
     """One row of 'Later this month': avatar, name, date, gifts, countdown pill."""
     person = item["person"]

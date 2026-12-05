@@ -162,6 +162,44 @@ def test_later_this_month_lists_everyone_after_the_first(backend):
     assert page.count("NEXT BIRTHDAY") == 1
 
 
+def same_day(n):
+    """n people whose birthday is the same day, 4 days from now."""
+    people = [{**NOA, "id": i, "name": f"Friend {i}"} for i in range(1, n + 1)]
+    upcoming = [
+        {"person": p, "next_birthday": "2026-12-01", "days_until": 4, "turning": 30} for p in people
+    ]
+    return people, upcoming
+
+
+def test_two_birthdays_on_the_same_day_share_the_board(backend):
+    people, upcoming = same_day(2)
+    later = {**NOA, "id": 9, "name": "Avi"}
+    upcoming.append(
+        {"person": later, "next_birthday": "2026-12-16", "days_until": 19, "turning": 35}
+    )
+    at = start_app(backend, [*people, later], upcoming, {1: [YOGA_MAT]})
+    page = html_blocks(at)
+    assert "NEXT BIRTHDAYS" in page and "2 birthdays" in page and ">4 days<" in page
+    assert "Friend 1</b>" in page and "Friend 2</b>" in page
+    assert "Idea: <bdi>Yoga mat</bdi>" in page  # up to 3 people: their gift ideas too
+    assert "No gift ideas yet" in page  # Friend 2 has none
+    assert "<b>Avi</b> turns 35" in page  # a later day stays in "Later this month"
+    assert [h.value for h in at.subheader] == ["Later this month"]
+    assert at.button(key="open-next").proto.label == "See them in People ›"
+
+
+def test_more_than_three_on_one_day_show_names_only(backend):
+    people, upcoming = same_day(10)
+    at = start_app(backend, people, upcoming, {1: [YOGA_MAT]})
+    page = html_blocks(at)
+    assert "10 birthdays" in page
+    assert all(f"Friend {i}</b>" in page for i in range(1, 11))
+    assert "Yoga mat" not in page and "No gift ideas yet" not in page  # too many: names only
+    assert not [h for h in at.subheader if h.value == "Later this month"]
+    at.button(key="open-next").click().run()
+    assert at.session_state["page"] == "people"
+
+
 def test_user_text_in_cards_is_escaped(backend):
     sneaky = {**NOA, "name": "<b>Noa</b>"}
     gift = {**YOGA_MAT, "title": "<img src=x>"}

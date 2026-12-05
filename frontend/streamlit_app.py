@@ -595,26 +595,46 @@ if page == "home":
                 f"No birthdays in the next {UPCOMING_DAYS} days. The Calendar shows the whole year."
             )
         else:
-            first, *later = upcoming
-            first_id = first["person"]["id"]
-            st.html(cards.next_up_html(first, gifts.get(first_id, []), today.year))
+            # everyone on the nearest day shares the board; the rest are "later"
+            first_day = upcoming[0]["days_until"]
+            same_day = [i for i in upcoming if i["days_until"] == first_day]
+            later = [i for i in upcoming if i["days_until"] != first_day]
+            if len(same_day) == 1:
+                first = same_day[0]
+                first_id = first["person"]["id"]
+                st.html(cards.next_up_html(first, gifts.get(first_id, []), today.year))
+            else:
+                st.html(cards.shared_day_html(same_day, gifts, today.year))
             cal_col, open_col = st.columns(2)
             cal_col.download_button(
                 "📅 Add to my calendar",
-                calendar_ics.calendar_file([first["person"]]),
-                file_name=f"{first['person']['name']}-birthday.ics",
+                calendar_ics.calendar_file([i["person"] for i in same_day]),
+                file_name=(
+                    f"{same_day[0]['person']['name']}-birthday.ics"
+                    if len(same_day) == 1
+                    else f"birthdays-{same_day[0]['next_birthday']}.ics"
+                ),
                 mime="text/calendar",
                 key="ics-next",
                 width="stretch",
                 on_click="ignore",
             )
-            open_col.button(
-                f"Open {first['person']['name']} ›",
-                key="open-next",
-                width="stretch",
-                on_click=go,
-                args=("people", first_id),
-            )
+            if len(same_day) == 1:
+                open_col.button(
+                    f"Open {first['person']['name']} ›",
+                    key="open-next",
+                    width="stretch",
+                    on_click=go,
+                    args=("people", first_id),
+                )
+            else:
+                open_col.button(
+                    "See them in People ›",
+                    key="open-next",
+                    width="stretch",
+                    on_click=go,
+                    args=("people",),
+                )
             if later:
                 st.subheader("Later this month", anchor=False)
                 st.html(

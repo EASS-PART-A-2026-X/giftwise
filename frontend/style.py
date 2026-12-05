@@ -587,6 +587,20 @@ button[data-testid^="stBaseButton"]:focus-visible { outline-color: #D9A441 !impo
     text-shadow: none;
 }
 .gw-hero-ideas { border-top-color: rgba(201, 183, 154, .3); }
+/* several birthdays on the same nearest day: one board, a row each */
+.gw-shared .gw-name { font-size: 26px; white-space: nowrap; }
+.gw-shared .gw-hero-top { gap: 12px; }
+.gw-shared .gw-count { font-size: 38px; white-space: nowrap; }
+@media (max-width: 640px) {
+    .gw-shared .gw-name { font-size: 20px; }
+    .gw-shared .gw-count { font-size: 26px; }
+}
+.gw-shared-row { padding: 8px 0; border-bottom: 1px dashed rgba(201, 183, 154, .25); }
+.gw-shared-row:last-child { border-bottom: 0; }
+.gw-shared-row b { font: 400 20px/1.3 "Archivo Black", "Arial Black", sans-serif; color: #F7F1E3; }
+.gw-shared-names { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.gw-shared-names .gw-shared-row { border: 0; padding: 2px 0; }
+.gw-shared-names .gw-shared-row b { font-size: 16px; }
 .gw-chip { border-radius: 6px; background: rgba(255, 255, 255, .1); }
 .gw-bbar i { background: #D9A441; }
 
