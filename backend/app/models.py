@@ -358,3 +358,11 @@ class DeviceCreate(SQLModel):
 
 class NotificationStatus(SQLModel):
     devices: int
+
+
+class HomeData(SQLModel):
+    """Everything the app's pages show, in one answer (GET /home)."""
+
+    people: list[PersonRead]
+    upcoming: list[UpcomingBirthday]
+    gifts: list[GiftRead]

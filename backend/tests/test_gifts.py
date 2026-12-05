@@ -169,3 +169,20 @@ def test_all_gifts_in_one_call_only_mine(client, make_person, make_gift):
     assert response.status_code == 200
     assert sorted(g["title"] for g in response.json()) == ["Book", "Mat"]
     assert {g["person_id"] for g in response.json()} == {noa, dan}
+
+
+def test_home_is_people_upcoming_and_gifts_in_one_call(client, make_person, make_gift):
+    noa = make_person(name="Noa", birthday="1990-11-05")  # today in tests is 2026-11-01
+    make_person(name="Dan", birthday="1990-06-01")
+    make_gift(noa["id"], title="Mat")
+    client.post(
+        "/people", json={"name": "Avi", "relationship": "friend"}, headers={"X-User": "user-b"}
+    )
+    home = client.get("/home", params={"days": 30}).json()
+    assert [p["name"] for p in home["people"]] == ["Dan", "Noa"]
+    assert [u["person"]["name"] for u in home["upcoming"]] == ["Noa"]
+    assert home["upcoming"][0]["days_until"] == 4
+    assert [g["title"] for g in home["gifts"]] == ["Mat"]
+    assert home["people"] == client.get("/people").json()  # the same as the single calls
+    assert home["upcoming"] == client.get("/people/upcoming", params={"days": 30}).json()
+    assert home["gifts"] == client.get("/gifts").json()

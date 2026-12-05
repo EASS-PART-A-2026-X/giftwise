@@ -56,6 +56,8 @@ def start_app(backend, people=(), upcoming=(), gifts=None) -> AppTest:
     backend.get("/notifications").mock(return_value=httpx.Response(200, json={"devices": 0}))
     every_gift = [g for p in people for g in gifts.get(p["id"], [])]
     backend.get("/gifts").mock(return_value=httpx.Response(200, json=every_gift))
+    home = {"people": list(people), "upcoming": list(upcoming), "gifts": every_gift}
+    backend.get("/home").mock(return_value=httpx.Response(200, json=home))
     for person in people:
         backend.get(f"/people/{person['id']}/gifts").mock(
             return_value=httpx.Response(200, json=gifts.get(person["id"], []))
@@ -111,7 +113,7 @@ def test_empty_state_offers_first_person_and_samples(backend):
 
 
 def test_backend_down_shows_next_step_not_traceback(backend):
-    backend.get("/people").mock(side_effect=httpx.ConnectError("refused"))
+    backend.get("/home").mock(side_effect=httpx.ConnectError("refused"))
     at = AppTest.from_file(APP, default_timeout=30).run()
     assert not at.exception
     assert "Cannot reach the backend" in at.error[0].value
@@ -542,7 +544,7 @@ def test_api_token_is_sent_when_set(backend, monkeypatch):
 
 
 def test_wrong_token_is_explained(backend):
-    backend.get("/people").mock(return_value=httpx.Response(401, json={"detail": "no"}))
+    backend.get("/home").mock(return_value=httpx.Response(401, json={"detail": "no"}))
     at = AppTest.from_file(APP, default_timeout=30).run()
     assert "API_TOKEN" in at.error[0].value
 
@@ -657,6 +659,7 @@ def test_sample_link_fills_an_empty_list_once(backend):
     backend.get("/people").mock(return_value=httpx.Response(200, json=[]))
     backend.get("/people/upcoming").mock(return_value=httpx.Response(200, json=[]))
     backend.get("/gifts").mock(return_value=httpx.Response(200, json=[]))
+    backend.get("/home").mock(return_value=httpx.Response(404, json={"detail": "Not Found"}))
     at = AppTest.from_file(APP, default_timeout=30)
     at.query_params["sample"] = "1"
     at.run()
@@ -671,6 +674,7 @@ def test_sample_link_leaves_a_list_that_has_people(backend):
     backend.get("/people").mock(return_value=httpx.Response(200, json=[NOA]))
     backend.get("/people/upcoming").mock(return_value=httpx.Response(200, json=[]))
     backend.get("/gifts").mock(return_value=httpx.Response(200, json=[]))
+    backend.get("/home").mock(return_value=httpx.Response(404, json={"detail": "Not Found"}))
     at = AppTest.from_file(APP, default_timeout=30)
     at.query_params["sample"] = "1"
     at.run()
@@ -768,3 +772,19 @@ def test_phones_get_a_still_background():
     # the moving scene is drawn only on wider screens; a phone's card covers it anyway
     phone = background._CSS.split("@media (max-width: 640px)")[1]
     assert ".stApp { background: #F7F1E3 !important; }" in phone
+
+
+def test_page_loads_with_one_call(backend):
+    at = start_app(backend, [NOA], gifts={1: [YOGA_MAT]})
+    assert not at.exception
+    reads = [c.request.url.path for c in backend.calls if c.request.method == "GET"]
+    assert reads.count("/home") == 1
+    assert "/people" not in reads and "/gifts" not in reads  # all inside /home
+
+
+def test_older_backend_without_home_still_works(backend):
+    backend.get("/home").mock(return_value=httpx.Response(404, json={"detail": "Not Found"}))
+    backend.get("/people").mock(return_value=httpx.Response(200, json=[NOA]))
+    backend.get("/people/upcoming").mock(return_value=httpx.Response(200, json=[]))
+    backend.get("/gifts").mock(return_value=httpx.Response(200, json=[YOGA_MAT]))
+    assert api.load_home("u") == {"people": [NOA], "upcoming": [], "gifts": [YOGA_MAT]}

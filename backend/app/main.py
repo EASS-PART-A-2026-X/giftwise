@@ -42,6 +42,7 @@ from .models import (
     GiftRead,
     GiftStatus,
     GiftUpdate,
+    HomeData,
     LinkCode,
     NotificationStatus,
     Person,
@@ -310,6 +311,21 @@ def list_all_gifts(session: SessionDep, owner: OwnerDep) -> list[Gift]:
         .order_by(col(Gift.created_at).desc(), col(Gift.id).desc())
     )
     return list(session.exec(query).all())
+
+
+@app.get("/home", response_model=HomeData)
+def home(
+    session: SessionDep,
+    owner: OwnerDep,
+    today: TodayDep,
+    days: Annotated[int, Query(ge=1, le=366)] = 30,
+) -> HomeData:
+    """People, upcoming birthdays and all gifts in one call: one round trip per page load."""
+    return HomeData(
+        people=list_people(session, owner),
+        upcoming=upcoming_birthdays(session, owner, today, days),
+        gifts=list_all_gifts(session, owner),
+    )
 
 
 @app.get("/people/{person_id}/gifts", response_model=list[GiftRead])

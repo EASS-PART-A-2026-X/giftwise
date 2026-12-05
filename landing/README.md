@@ -12,7 +12,7 @@ no dependencies.
 | --- | --- |
 | `index.html` | the page: intro video, the celebrations board, the app on a laptop and a phone, "How it works", hints, gift tags |
 | `perfect-gift.html` | the guide: what research says people appreciate (with sources), a 30-day plan, a gift compass and a card writer |
-| `hero.mp4` | the intro video, muted and without sound track (about 3 MB) |
+| `hero.mp4` | the intro video, muted and without sound track (about 3 MB). It starts downloading only after the page has loaded, and not at all with "save data", a 2G/3G connection or reduced motion; the poster shows until then |
 | `notify.html` | turns on phone notifications: asks the phone for permission and sends its push address with the code from the app to the backend |
 | `sw.js` | the service worker that shows the notifications and opens the app when one is tapped |
 | `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | let iPhone add GiftWise to the Home Screen (iPhone shows web notifications only from there) |

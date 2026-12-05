@@ -200,8 +200,8 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
 <main id="top">
 <section class="hero" aria-label="Intro">
   <img class="poster" src="hero-poster.jpg" alt="" aria-hidden="true">
-  <video id="heroVideo" autoplay muted loop playsinline preload="metadata" poster="hero-poster.jpg" aria-hidden="true">
-    <source src="hero.mp4" type="video/mp4">
+  <!-- The video (3 MB) starts downloading only after the page has loaded: see "hero video". -->
+  <video id="heroVideo" muted loop playsinline preload="none" poster="hero-poster.jpg" aria-hidden="true" data-src="hero.mp4">
   </video>
   <div class="shade"></div>
   <svg class="lights" id="lights" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -393,12 +393,28 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
   // ---------- hero video ----------
   var video = document.getElementById("heroVideo");
   var pauseBtn = document.getElementById("pauseVideo");
+  // Load the 3 MB video only once the page is ready (and not at all on "save data",
+  // a slow connection or with reduced motion): the poster shows until it plays.
+  function loadVideo() {
+    if (video.src) return;
+    video.src = video.getAttribute("data-src");
+    video.preload = "auto";
+  }
   function setVideo(playing) {
-    if (playing) { video.play().catch(function () {}); } else { video.pause(); }
+    if (playing) { loadVideo(); video.play().catch(function () {}); } else { video.pause(); }
     pauseBtn.setAttribute("aria-pressed", String(!playing));
     pauseBtn.querySelector("span").textContent = playing ? "PAUSE VIDEO" : "PLAY VIDEO";
   }
-  if (reduced) { video.removeAttribute("autoplay"); setVideo(false); }
+  var conn = navigator.connection || {};
+  var slow = conn.saveData || /(^|-)2g|3g/.test(conn.effectiveType || "");
+  if (reduced || slow) {
+    setVideo(false);
+  } else {
+    var start = function () {
+      (window.requestIdleCallback || function (f) { setTimeout(f, 200); })(function () { setVideo(true); });
+    };
+    if (document.readyState === "complete") start(); else window.addEventListener("load", start);
+  }
   pauseBtn.addEventListener("click", function () { setVideo(video.paused); });
 
   // ---------- string lights and snow ----------

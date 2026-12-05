@@ -80,6 +80,13 @@ def track(event: str, **properties) -> None:
     analytics.track(visitor, event, properties)
 
 
+SLOW_MS = 1000  # loads slower than this are always reported, to find what is slow
+
+
+def elapsed_ms(since: datetime) -> int:
+    return round((datetime.now() - since).total_seconds() * 1000)
+
+
 def show_error(exc: api.BackendError) -> None:
     st.error(str(exc))
     track("error_shown", kind=type(exc).__name__, status=exc.status)
@@ -362,6 +369,7 @@ def ideas_panel(uid: str, people: list[api.Person], days_until: dict[int, int]) 
     if not person["interests"]:
         st.caption(f"Tip: add {name}'s interests and dislikes on their page for better ideas.")
     if st.button(f"✨ Suggest gifts for {name}", key="suggest", type="primary", width="stretch"):
+        asked = datetime.now()
         try:
             with st.spinner(f"Thinking of gifts for {name}..."):
                 ideas = api.suggest_gifts(uid, pid)
@@ -369,7 +377,7 @@ def ideas_panel(uid: str, people: list[api.Person], days_until: dict[int, int]) 
             show_error(exc)
         else:
             st.session_state["ideas"] = {"person": pid, "ideas": ideas, "saved": []}
-            track("ai_ideas_shown", count=len(ideas))
+            track("ai_ideas_shown", count=len(ideas), ms=elapsed_ms(asked))
     shown = st.session_state.get("ideas")
     if shown and shown["person"] == pid:
         for n, idea in enumerate(shown["ideas"]):
@@ -489,16 +497,22 @@ elif feedback:
 
 # ---------- load everything the page shows ----------
 
+load_started = datetime.now()
 try:
     with st.spinner("Loading your people and gifts..."):
-        people = api.list_people(uid)
-        upcoming = api.upcoming_birthdays(uid, UPCOMING_DAYS)
+        home = api.load_home(uid, UPCOMING_DAYS)  # one round trip for the whole page
+        people, upcoming = home["people"], home["upcoming"]
         gifts: dict[int, list[api.Gift]] = {p["id"]: [] for p in people}
-        for gift in api.all_gifts(uid, people):  # newest first, like each person's page
+        for gift in home["gifts"]:  # newest first, like each person's page
             gifts.setdefault(gift["person_id"], []).append(gift)
 except api.BackendError as exc:
     show_error(exc)
     st.stop()  # nothing else on this page works without the backend
+load_ms = elapsed_ms(load_started)
+if not st.session_state.get("load_timed") or load_ms > SLOW_MS:
+    # the first load of a visit (often a cold server) and every slow one; no personal data
+    st.session_state["load_timed"] = True
+    track("data_loaded", ms=load_ms, people=len(people), slow=load_ms > SLOW_MS)
 
 today = date.today()
 all_gifts = [g for gs in gifts.values() for g in gs]

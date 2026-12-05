@@ -40,7 +40,7 @@ and the backend validates them before the user can save one.
 - `ai-service/evals/`: the evaluation dataset (`cases.yaml`), the runner and dated results
 
 - `frontend/api.py`: the only frontend file that talks HTTP; turns backend errors into sentences.
-  For speed it keeps one connection pool, loads all gifts in one call (`GET /gifts`) and keeps
+  For speed it keeps one connection pool, loads each page with one call (`GET /home`) and keeps
   each user's reads for a minute; any change the user makes drops their copy at once
 - `frontend/streamlit_app.py`: the screens (Home, People, Calendar, Ideas, Add a person), navigation and Undo
 - `frontend/analytics.py`: the only file that talks to PostHog (off without a key)
@@ -216,6 +216,11 @@ data.
 | `sample_data_added` | "try it with sample people" is clicked | none |
 | `undone` | Undo is clicked | `kind` (what was undone) |
 | `data_deleted` | a user deletes all their data | `people` (count) |
+| `data_loaded` | the first data load of a visit, and every load slower than 1 s | `ms`, `people` (count), `slow` |
+| `ai_ideas_shown` / `ai_idea_saved` | AI ideas arrive / one is saved to a list | `count`, `ms` (wait for the ideas) / none |
+| `notifications_code` / `notifications_off` | a phone-link code is made / notifications are turned off | none |
+
+To see what is slow: PostHog → Insights → `data_loaded`, average of `ms`, broken down by `slow`.
 
 ## Phone notifications
 
@@ -323,7 +328,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `152 passed`, `All checks passed!` and `... files already formatted`. Each test uses its
+Expected: `153 passed`, `All checks passed!` and `... files already formatted`. Each test uses its
 own temporary SQLite file and needs no running server. To run the same tests on PostgreSQL, set
 `TEST_DATABASE_URL` to an empty database (every test drops the tables first). `tests/test_persistence.py` checks that
 data survives a restart; `tests/test_birthdays.py` pins "today" to a fixed date so results never
@@ -356,7 +361,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `72 passed`, `All checks passed!` and `... files already formatted`. These need no running
+Expected: `75 passed`, `All checks passed!` and `... files already formatted`. These need no running
 server: `tests/test_app.py` runs the page with Streamlit's `AppTest` and fakes the backend with
 `respx`, checking the exact JSON each form sends, every error message, navigation and Undo.
 `tests/test_helpers.py` checks the money sums, the calendar file and the sample data.
@@ -453,6 +458,7 @@ backend has `API_TOKEN` set, it also needs `Authorization: Bearer <API_TOKEN>` (
 | POST | `/people/{id}/gifts` | 201 | 404, 422 |
 | GET | `/people/{id}/gifts` (optional `?status=`) | 200 | 404, 422 |
 | POST | `/people/{id}/suggestions` `{"count": 3-5}` (optional body): AI gift ideas, nothing saved | 200 | 404, 422, 429 (daily limit), 502, 503 |
+| GET | `/home?days=30`: `{"people", "upcoming", "gifts"}` in one answer (the app loads every page with it) | 200 | 422 |
 | GET | `/gifts`: every gift of every person of this user, newest first (the app loads them in one call) | 200 | 422 |
 | GET | `/gifts/{id}` | 200 | 404, 422 |
 | PATCH | `/gifts/{id}` | 200 | 404, 422 |

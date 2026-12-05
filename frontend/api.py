@@ -218,6 +218,29 @@ def delete_my_data(user: str) -> int:
 # ---------- gifts ----------
 
 
+class Home(TypedDict):
+    """GET /home: what every page shows, in one call."""
+
+    people: list[Person]
+    upcoming: list[Upcoming]
+    gifts: list[Gift]
+
+
+def load_home(user: str, days: int = 30) -> Home:
+    """People, upcoming birthdays and gifts in one round trip (an older backend: three)."""
+    try:
+        return _cached_json(user, "/home", {"days": days})
+    except BackendError as exc:
+        if exc.status != 404:
+            raise
+    people = list_people(user)
+    return {
+        "people": people,
+        "upcoming": upcoming_birthdays(user, days),
+        "gifts": all_gifts(user, people),
+    }
+
+
 def all_gifts(user: str, people: list[Person]) -> list[Gift]:
     """Every gift of this user in one call (an older backend: one call per person)."""
     try:
