@@ -83,6 +83,7 @@ variable before starting the service.
 | frontend | `BACKEND_URL` | `http://localhost:8000` | where the frontend finds the backend |
 | frontend | `POSTHOG_API_KEY` | empty (analytics off) | PostHog project key; never commit it |
 | frontend | `POSTHOG_HOST` | `https://us.i.posthog.com` | PostHog region (`https://eu.i.posthog.com` for EU) |
+| backend | `APP_TIMEZONE` | `Asia/Jerusalem` | "today" for birthday counts when the app does not send the user's time zone (the server itself runs on UTC) |
 | backend | `AI_SERVICE_URL` | `http://localhost:8001` | where the backend finds the ai-service |
 | backend | `AI_READ_TIMEOUT` | `45` | seconds to wait for one ai-service answer (more when it may be asleep) |
 | backend | `AI_DAILY_LIMIT` | `10` | AI suggestion runs per user per day |
@@ -328,7 +329,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `153 passed`, `All checks passed!` and `... files already formatted`. Each test uses its
+Expected: `159 passed`, `All checks passed!` and `... files already formatted`. Each test uses its
 own temporary SQLite file and needs no running server. To run the same tests on PostgreSQL, set
 `TEST_DATABASE_URL` to an empty database (every test drops the tables first). `tests/test_persistence.py` checks that
 data survives a restart; `tests/test_birthdays.py` pins "today" to a fixed date so results never
@@ -361,7 +362,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `75 passed`, `All checks passed!` and `... files already formatted`. These need no running
+Expected: `77 passed`, `All checks passed!` and `... files already formatted`. These need no running
 server: `tests/test_app.py` runs the page with Streamlit's `AppTest` and fakes the backend with
 `respx`, checking the exact JSON each form sends, every error message, navigation and Undo.
 `tests/test_helpers.py` checks the money sums, the calendar file and the sample data.
@@ -458,7 +459,7 @@ backend has `API_TOKEN` set, it also needs `Authorization: Bearer <API_TOKEN>` (
 | POST | `/people/{id}/gifts` | 201 | 404, 422 |
 | GET | `/people/{id}/gifts` (optional `?status=`) | 200 | 404, 422 |
 | POST | `/people/{id}/suggestions` `{"count": 3-5}` (optional body): AI gift ideas, nothing saved | 200 | 404, 422, 429 (daily limit), 502, 503 |
-| GET | `/home?days=30`: `{"people", "upcoming", "gifts"}` in one answer (the app loads every page with it) | 200 | 422 |
+| GET | `/home?days=30&tz=Asia/Jerusalem`: `{"people", "upcoming", "gifts"}` in one answer (the app loads every page with it); `tz` (optional, also on `/people/upcoming`) makes "today" the user's day | 200 | 422 |
 | GET | `/gifts`: every gift of every person of this user, newest first (the app loads them in one call) | 200 | 422 |
 | GET | `/gifts/{id}` | 200 | 404, 422 |
 | PATCH | `/gifts/{id}` | 200 | 404, 422 |

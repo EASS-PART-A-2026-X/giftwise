@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14"
 resolution-markers = [
     "sys_platform == 'win32'",
@@ -318,6 +318,7 @@ dependencies = [
     { name = "httpx" },
     { name = "posthog" },
     { name = "streamlit", extra = ["auth"] },
+    { name = "tzdata" },
 ]
 
 [package.dev-dependencies]
@@ -333,6 +334,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "posthog", specifier = ">=8.4.0" },
     { name = "streamlit", extras = ["auth"], specifier = ">=1.67.0" },
+    { name = "tzdata", specifier = ">=2026.6" },
 ]
 
 [package.metadata.requires-dev]

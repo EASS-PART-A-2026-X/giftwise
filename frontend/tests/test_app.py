@@ -788,3 +788,28 @@ def test_older_backend_without_home_still_works(backend):
     backend.get("/people/upcoming").mock(return_value=httpx.Response(200, json=[]))
     backend.get("/gifts").mock(return_value=httpx.Response(200, json=[YOGA_MAT]))
     assert api.load_home("u") == {"people": [NOA], "upcoming": [], "gifts": [YOGA_MAT]}
+
+
+def test_home_asks_for_the_users_day(backend):
+    route = backend.get("/home").mock(
+        return_value=httpx.Response(200, json={"people": [], "upcoming": [], "gifts": []})
+    )
+    api.load_home("u", 30, "Asia/Jerusalem")
+    assert route.calls.last.request.url.params["tz"] == "Asia/Jerusalem"
+
+
+def test_today_is_the_users_day_not_the_servers(monkeypatch):
+    import insights
+
+    real = insights.datetime
+
+    class LateEvening(real):  # 22:42 UTC on 5 Dec = 00:42 on 6 Dec in Israel
+        @classmethod
+        def now(cls, tz=None):
+            return real(2026, 12, 5, 22, 42, tzinfo=insights.timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr(insights, "datetime", LateEvening)
+    assert insights.today_in("Asia/Jerusalem") == date(2026, 12, 6)
+    assert insights.today_in(None) == date(2026, 12, 6)  # the default is Israel
+    assert insights.today_in("America/New_York") == date(2026, 12, 5)
+    assert insights.today_in("Not/AZone") == date(2026, 12, 6)

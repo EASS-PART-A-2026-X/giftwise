@@ -82,9 +82,23 @@ SessionDep = Annotated[Session, Depends(get_session)]
 IdPath = Annotated[int, Path(ge=1, le=2**63 - 1)]
 
 
-def get_today() -> date:
-    """Today's date. A dependency, so tests can pin it to a fixed day."""
-    return date.today()
+DEFAULT_TIMEZONE = ZoneInfo(os.getenv("APP_TIMEZONE", "Asia/Jerusalem"))
+
+
+def get_today(
+    tz: Annotated[
+        str | None,
+        Query(max_length=64, description="The user's time zone, e.g. Asia/Jerusalem"),
+    ] = None,
+) -> date:
+    """Today's date where the user is, not where the server is (Render runs on UTC, so
+    between midnight and 2 a.m. in Israel the server still says "yesterday").
+    A dependency, so tests can pin it to a fixed day."""
+    try:
+        zone = ZoneInfo(tz) if tz else DEFAULT_TIMEZONE
+    except ValueError, KeyError:  # not a known time zone name: use the default
+        zone = DEFAULT_TIMEZONE
+    return datetime.now(zone).date()
 
 
 TodayDep = Annotated[date, Depends(get_today)]

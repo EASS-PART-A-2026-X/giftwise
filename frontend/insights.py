@@ -4,8 +4,9 @@ Pure functions: no Streamlit, no HTTP. A gift counts for a year by when it was l
 changed (updated_at), which is when it was marked planned, bought or given.
 """
 
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import api
 
@@ -78,3 +79,19 @@ def whatsapp_url(text: str) -> str:
 def shop_url(search: str) -> str:
     """Google Shopping results for an AI idea's search phrase."""
     return "https://www.google.com/search?tbm=shop&q=" + quote(search)
+
+
+DEFAULT_TIMEZONE = "Asia/Jerusalem"
+
+
+def today_in(tz: str | None) -> date:
+    """Today where the user is (their browser's time zone), not where the server is:
+    Streamlit Cloud runs on UTC, which is still "yesterday" after midnight in Israel."""
+    try:
+        zone = ZoneInfo(tz or DEFAULT_TIMEZONE)
+    except (ValueError, ZoneInfoNotFoundError):  # unknown name, or no time zone data
+        try:
+            zone = ZoneInfo(DEFAULT_TIMEZONE)
+        except ZoneInfoNotFoundError:
+            zone = timezone(timedelta(hours=2))  # Israel's winter time, as a last resort
+    return datetime.now(zone).date()

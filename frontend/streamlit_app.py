@@ -83,6 +83,11 @@ def track(event: str, **properties) -> None:
 SLOW_MS = 1000  # loads slower than this are always reported, to find what is slow
 
 
+def user_today() -> date:
+    """Today in the user's own time zone (from their browser), not the server's UTC."""
+    return insights.today_in(st.context.timezone)
+
+
 def elapsed_ms(since: datetime) -> int:
     return round((datetime.now() - since).total_seconds() * 1000)
 
@@ -177,7 +182,7 @@ def person_fields(key: str, person: api.Person | None = None) -> dict:
         "Birthday",
         value=born,
         min_value=date(1900, 1, 1),
-        max_value=date.today(),
+        max_value=user_today(),
         format="DD/MM/YYYY",
         help="For an older year, type the date, e.g. 05/12/1998.",
         key=f"{key}-birthday",
@@ -264,7 +269,7 @@ def landing_link() -> None:
 
 def add_sample_data(uid: str) -> None:
     created = []
-    for person, gifts in sample.sample_people(date.today()):
+    for person, gifts in sample.sample_people(user_today()):
         new = api.create_person(uid, person)
         created.append(new["id"])
         for gift in gifts:
@@ -500,7 +505,8 @@ elif feedback:
 load_started = datetime.now()
 try:
     with st.spinner("Loading your people and gifts..."):
-        home = api.load_home(uid, UPCOMING_DAYS)  # one round trip for the whole page
+        # one round trip for the whole page; "today" is the user's day (their time zone)
+        home = api.load_home(uid, UPCOMING_DAYS, st.context.timezone)
         people, upcoming = home["people"], home["upcoming"]
         gifts: dict[int, list[api.Gift]] = {p["id"]: [] for p in people}
         for gift in home["gifts"]:  # newest first, like each person's page
@@ -514,7 +520,7 @@ if not st.session_state.get("load_timed") or load_ms > SLOW_MS:
     st.session_state["load_timed"] = True
     track("data_loaded", ms=load_ms, people=len(people), slow=load_ms > SLOW_MS)
 
-today = date.today()
+today = user_today()
 all_gifts = [g for gs in gifts.values() for g in gs]
 days_until = {item["person"]["id"]: item["days_until"] for item in upcoming}
 

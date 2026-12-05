@@ -189,8 +189,9 @@ def list_people(user: str) -> list[Person]:
     return _cached_json(user, "/people")
 
 
-def upcoming_birthdays(user: str, days: int = 30) -> list[Upcoming]:
-    return _cached_json(user, "/people/upcoming", {"days": days})
+def upcoming_birthdays(user: str, days: int = 30, tz: str | None = None) -> list[Upcoming]:
+    """`tz`: the user's time zone, so "today" is their day, not the server's."""
+    return _cached_json(user, "/people/upcoming", {"days": days, **({"tz": tz} if tz else {})})
 
 
 def create_person(user: str, person: dict) -> Person:
@@ -226,17 +227,18 @@ class Home(TypedDict):
     gifts: list[Gift]
 
 
-def load_home(user: str, days: int = 30) -> Home:
-    """People, upcoming birthdays and gifts in one round trip (an older backend: three)."""
+def load_home(user: str, days: int = 30, tz: str | None = None) -> Home:
+    """People, upcoming birthdays and gifts in one round trip (an older backend: three).
+    `tz`: the user's time zone, so "today" is their day, not the server's."""
     try:
-        return _cached_json(user, "/home", {"days": days})
+        return _cached_json(user, "/home", {"days": days, **({"tz": tz} if tz else {})})
     except BackendError as exc:
         if exc.status != 404:
             raise
     people = list_people(user)
     return {
         "people": people,
-        "upcoming": upcoming_birthdays(user, days),
+        "upcoming": upcoming_birthdays(user, days, tz),
         "gifts": all_gifts(user, people),
     }
 
