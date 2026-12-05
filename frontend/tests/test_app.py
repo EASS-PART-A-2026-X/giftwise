@@ -760,3 +760,11 @@ def test_old_backend_without_all_gifts_still_works(backend):
     backend.get("/gifts").mock(return_value=httpx.Response(404, json={"detail": "Not Found"}))
     backend.get("/people/1/gifts").mock(return_value=httpx.Response(200, json=[YOGA_MAT]))
     assert api.all_gifts("u", [NOA]) == [YOGA_MAT]
+
+
+def test_phones_get_a_still_background():
+    import background
+
+    # the moving scene is drawn only on wider screens; a phone's card covers it anyway
+    phone = background._CSS.split("@media (max-width: 640px)")[1]
+    assert ".stApp { background: #F7F1E3 !important; }" in phone

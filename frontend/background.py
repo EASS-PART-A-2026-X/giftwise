@@ -4,7 +4,8 @@ static/winter-night.jpg is a still picture (a cabin, pine trees, a campfire, the
 On top of it lies an SVG drawn here, the same size as the picture, that animates it:
 falling snow at three depths, twinkling stars, smoke from the chimney, windows that glow,
 and a flickering campfire with rising sparks. Both layers use the same scaling, so every
-effect stays exactly over its spot in the picture on any screen size.
+effect stays exactly over its spot in the picture on any screen size. Phones (up to 640 px
+wide) get neither: the app's card fills their screen, so there is nothing to see.
 """
 
 import base64
@@ -173,6 +174,12 @@ _CSS = """
         #0d1a3d;
 }
 [data-testid="stHeader"] { background: transparent; }
+/* On a phone the card covers the whole screen, so the moving scene would only cost
+   battery and smoothness (an animated SVG background is redrawn on every frame):
+   a plain colour instead. */
+@media (max-width: 640px) {
+    .stApp { background: #F7F1E3 !important; }
+}
 [data-testid="stMainBlockContainer"] {
     background: #fffdf8;  /* solid: nothing behind shows through */
     border-radius: 22px;

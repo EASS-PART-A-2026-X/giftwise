@@ -16,3 +16,5 @@ frontend/.streamlit/secrets.toml
 .vscode/
 .idea/
 .DS_Store
+.env.*
+!.env.example
