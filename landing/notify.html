@@ -76,9 +76,9 @@ button:disabled{opacity:.6}
   <div class="card" id="ios">
     <p><b>On iPhone, add GiftWise to your Home Screen first:</b></p>
     <ol class="steps">
-      <li>Tap the <b>Share</b> button in Safari (the square with the arrow).</li>
+      <li>Open this page in <b>Safari</b> itself (not inside another app). In Safari, tap the <b>Share</b> button (the square with the arrow).</li>
       <li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li>
-      <li>Open <b>GiftWise</b> from your Home Screen. This page opens: type the code from the app there.</li>
+      <li>Open the new <b>GiftWise</b> icon (a red gift on green, not the app's crown icon). This page opens: type the code from the app there.</li>
     </ol>
     <p style="margin:10px 0 0"><small>Needs iOS 16.4 or newer.</small></p>
   </div>
@@ -114,6 +114,10 @@ function keyBytes(base64) {
 async function turnOn() {
   const code = $("code").value.trim().toUpperCase();
   if (code.length < 4) return say("Type the code shown in the GiftWise app.", false);
+  if (isIOS && !standalone) {
+    $("ios").scrollIntoView({ behavior: "smooth" });
+    return say("On iPhone this page must be opened from its own Home Screen icon (a red gift on green). Follow the steps above, then type the code there.", false);
+  }
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
     return say(isIOS && !standalone
       ? "On iPhone, first add GiftWise to your Home Screen (steps above), then open it from there."
