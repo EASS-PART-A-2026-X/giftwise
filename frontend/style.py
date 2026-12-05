@@ -637,6 +637,23 @@ button[data-testid^="stBaseButton"]:focus-visible { outline-color: #D9A441 !impo
 .st-key-home-link a[data-testid^="stBaseLinkButton"]:hover p { color: #8E2B22; }
 
 
+/* ---------- phones: one steady, full-screen page, like a native app ---------- */
+html, body { overflow-x: hidden; overscroll-behavior: none; }
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+    overflow-x: clip !important; max-width: 100vw; overscroll-behavior: none;
+}
+@media (max-width: 640px) {
+    /* the card fills the screen edge to edge: nothing to drag sideways, no blue at the sides */
+    [data-testid="stMain"] { background: #F7F1E3 !important; }
+    [data-testid="stMain"] [data-testid="stMainBlockContainer"] {
+        margin: 0 !important; width: 100% !important; max-width: 100vw !important;
+        min-height: 100vh; border-radius: 0 !important; box-shadow: none !important;
+        padding: 1.4rem 1rem 7rem !important;
+    }
+    [data-testid="stMain"] [data-testid="stMainBlockContainer"]::before { border-radius: 0; }
+    img, video, iframe { max-width: 100%; }
+}
+
 /* ---------- the sign-in screen ---------- */
 .gw-signin { padding: 8px 0 18px; }
 .gw-si-brand {
