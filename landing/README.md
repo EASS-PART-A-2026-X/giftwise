@@ -18,8 +18,13 @@ no dependencies.
 | `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | let iPhone add GiftWise to the Home Screen (iPhone shows web notifications only from there) |
 | `hero-poster.jpg` | the video's first look, shown while it loads and to people who turned off motion |
 
-Every link to the app carries `?intro=seen`, so people who watched the video here do not see
-it again in the app. "Try it in 10 seconds" adds `&sample=1`, which opens the app with the
+Every link to the app (here, in the guide and in phone notifications) carries
+`?embed=true`, which opens the app without Streamlit Cloud's own badges (the red "Hosted with
+Streamlit" crown and the creator's profile picture). After Google sign-in the address loses it
+and the badges come back until the next visit through a link.
+
+The links also carry `intro=seen`, so people who watched the video here do not see it again
+in the app. "Try it in 10 seconds" adds `&sample=1`, which opens the app with the
 three sample people.
 
 The app links here with `?from=app` (signed in): the page remembers it in the browser

@@ -193,7 +193,7 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
     <a href="perfect-gift.html">THE PERFECT GIFT</a>
     <a href="#how">HOW IT WORKS</a>
     <a href="#tags">GIFT IDEAS</a>
-    <a class="cta" href="https://giftwise.streamlit.app/?intro=seen" data-in-app="BACK TO MY LIST →">CHECK IN →</a>
+    <a class="cta" href="https://giftwise.streamlit.app/?embed=true&amp;intro=seen" data-in-app="BACK TO MY LIST →">CHECK IN →</a>
   </nav>
 </header>
 
@@ -211,7 +211,7 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
     <h1 class="display">Nobody forgets a birthday <span class="it" style="color:var(--gold)">on purpose.</span></h1>
     <p class="lead">GiftWise remembers the people who matter, counts down to their birthdays and keeps every gift idea, so you never scramble at the last minute.</p>
     <div class="actions">
-      <a class="btn btn-red" href="https://giftwise.streamlit.app/?intro=seen" data-in-app="Back to my list →">Open GiftWise</a>
+      <a class="btn btn-red" href="https://giftwise.streamlit.app/?embed=true&amp;intro=seen" data-in-app="Back to my list →">Open GiftWise</a>
       <a class="btn btn-line" href="#board" style="color:var(--paper)">See the board ↓</a>
     </div>
   </div>
@@ -232,9 +232,9 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
       <p class="board-note">EXAMPLE BOARD · YOURS FILLS IN AS YOU ADD PEOPLE</p>
     </div>
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:20px;margin-top:34px">
-      <a class="btn btn-red" href="https://giftwise.streamlit.app/?intro=seen&amp;sample=1">
+      <a class="btn btn-red" href="https://giftwise.streamlit.app/?embed=true&amp;intro=seen&amp;sample=1">
         <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 5v5l3 2"/></svg>Try it in 10 seconds</a>
-      <a class="btn btn-line" href="https://giftwise.streamlit.app/?intro=seen">Build your own board</a>
+      <a class="btn btn-line" href="https://giftwise.streamlit.app/?embed=true&amp;intro=seen">Build your own board</a>
       <span style="font-size:15px;color:var(--muted);max-width:360px;line-height:1.5">Already signed in with an empty list? The app opens with three sample people to look around, and Undo removes them. New here? Sign in first, then tap “or try it with sample people”.</span>
     </div>
   </div>
@@ -371,7 +371,7 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
       <p class="mono" style="margin:0">Final call</p>
       <h2 class="display" style="font-size:clamp(56px,8vw,120px);margin-top:10px">Wrapped <span class="it">in time.</span></h2>
     </div>
-    <a class="btn btn-red" href="https://giftwise.streamlit.app/?intro=seen" style="min-height:60px;padding:0 34px;font-size:18px" data-in-app="Back to my list →">Add your first person, free</a>
+    <a class="btn btn-red" href="https://giftwise.streamlit.app/?embed=true&amp;intro=seen" style="min-height:60px;padding:0 34px;font-size:18px" data-in-app="Back to my list →">Add your first person, free</a>
   </div>
 </section>
 </main>
@@ -379,7 +379,7 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
 <footer>
   <span>GIFTWISE · EASS STUDENT PROJECT, HIT</span>
   <a href="perfect-gift.html">THE PERFECT-GIFT GUIDE</a>
-  <a href="https://giftwise.streamlit.app/?page=privacy">PRIVACY POLICY</a>
+  <a href="https://giftwise.streamlit.app/?embed=true&amp;page=privacy">PRIVACY POLICY</a>
 </footer>
 
 <script>
@@ -521,7 +521,7 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
     var red = el("span", "", s.l2); red.style.color = "var(--red)"; h.appendChild(red);
     var body = el("p", "up", s.body); body.style.cssText = "margin:28px 0 0;font-size:19px;line-height:1.55;max-width:470px;animation-delay:.18s";
     var actions = el("div", "up"); actions.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:22px;margin-top:30px;animation-delay:.26s";
-    actions.innerHTML = '<a class="btn btn-dark" href="https://giftwise.streamlit.app/?intro=seen">Start with one person ↗</a><a href="https://giftwise.streamlit.app/?intro=seen&amp;sample=1" style="min-height:44px;display:flex;align-items:center;font-size:15px">Try it with sample people ↗</a>';
+    actions.innerHTML = '<a class="btn btn-dark" href="https://giftwise.streamlit.app/?embed=true&amp;intro=seen">Start with one person ↗</a><a href="https://giftwise.streamlit.app/?embed=true&amp;intro=seen&amp;sample=1" style="min-height:44px;display:flex;align-items:center;font-size:15px">Try it with sample people ↗</a>';
     var note = el("p", "up", s.note); note.style.cssText = "margin:22px 0 0;font-size:14px;line-height:1.5;color:var(--muted);max-width:420px;animation-delay:.34s";
     [kicker, h, body, actions, note].forEach(function (n) { copy.appendChild(n); });
     person.style.transform = poses[i];

@@ -1,5 +1,5 @@
 // GiftWise service worker: shows birthday notifications sent by the backend (Web Push).
-const APP = "https://giftwise.streamlit.app/?intro=seen";
+const APP = "https://giftwise.streamlit.app/?embed=true&intro=seen";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));

@@ -339,7 +339,7 @@ style.show_style()
 # The privacy policy has its own address, open to everyone (Google sign-in links to it).
 if st.query_params.get("page") == "privacy":
     st.markdown(privacy.POLICY)
-    st.link_button("← Back to GiftWise", "/?intro=seen")
+    st.link_button("← Back to GiftWise", "/?embed=true&intro=seen")
     st.stop()
 
 if not st.session_state.get("opened"):
@@ -761,7 +761,7 @@ elif page == "add":
 with st.container(key="footer"):
     st.markdown(
         f"[🎄 About GiftWise]({LANDING_FROM_APP}) · [🎁 Gift guide]({GUIDE_FROM_APP}) · "
-        "[🔒 Privacy policy](/?page=privacy)"
+        "[🔒 Privacy policy](/?embed=true&page=privacy)"
     )
     st.button(
         "Delete my data",

@@ -14,7 +14,7 @@ from datetime import date, timedelta
 
 from .birthdays import birthday_in_year
 
-APP_URL = "https://giftwise.streamlit.app/?intro=seen"
+APP_URL = "https://giftwise.streamlit.app/?embed=true&intro=seen"
 
 GIFT_WORDS = {
     "purchased": "bought",
