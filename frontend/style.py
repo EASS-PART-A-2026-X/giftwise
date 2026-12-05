@@ -632,8 +632,12 @@ button[data-testid^="stBaseButton"]:focus-visible { outline-color: #D9A441 !impo
 }
 .gw-idea p { color: #5b4a36; margin: 6px 0 8px; line-height: 1.45; }
 /* the two buttons under an idea stay side by side, also on a phone */
-[class*="st-key-idea-"] [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: 8px; }
-[class*="st-key-idea-"] [data-testid="stColumn"] { min-width: 0 !important; width: auto !important; flex: 1 1 0 !important; }
+[class*="st-key-idea-"] [data-testid="stHorizontalBlock"] {
+    flex-wrap: nowrap !important; gap: 8px;
+}
+[class*="st-key-idea-"] [data-testid="stColumn"] {
+    min-width: 0 !important; width: auto !important; flex: 1 1 0 !important;
+}
 [class*="st-key-idea-"] { gap: 8px !important; margin-bottom: 10px; }
 .gw-wrapped { border-radius: 14px; background: #1F3A2B; box-shadow: none; }
 .gw-wrapped-big { font: 400 30px/1.15 "Archivo Black", "Arial Black", sans-serif; color: #D9A441; }
