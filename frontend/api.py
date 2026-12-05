@@ -159,6 +159,11 @@ def delete_person(user: str, person_id: int) -> None:
     _request("DELETE", f"/people/{person_id}", user)
 
 
+def save_profile(user: str, email: str | None, name: str | None) -> None:
+    """Tell the backend who this user is (their Google email and name)."""
+    _request("PUT", "/me", user, json={"email": email, "name": name})
+
+
 def delete_my_data(user: str) -> int:
     """Delete all of this user's people and gifts. Returns how many people were deleted."""
     return _json(_request("DELETE", "/me", user))["deleted_people"]

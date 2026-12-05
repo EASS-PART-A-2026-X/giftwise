@@ -379,6 +379,13 @@ uid = user["id"]  # passed to every backend call; the backend returns only this 
 if auth.login_enabled() and not st.session_state.get("signed_in_tracked"):
     st.session_state["signed_in_tracked"] = True
     track("signed_in")
+if user.get("email") and not st.session_state.get("profile_saved"):
+    # once per visit: the backend's users table shows who each user is
+    try:
+        api.save_profile(uid, user["email"], user.get("full_name"))
+        st.session_state["profile_saved"] = True
+    except Exception:  # noqa: BLE001  never worth stopping the page; tried again next visit
+        pass
 
 # ---------- feedback from the last change ----------
 

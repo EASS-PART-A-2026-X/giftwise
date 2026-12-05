@@ -16,7 +16,9 @@ LOCAL_USER = os.getenv("LOCAL_USER", "local")
 
 class User(TypedDict):
     id: str
-    name: str
+    name: str  # first name, for "Signed in as …"
+    email: str | None  # from Google; None when sign-in is off
+    full_name: str | None
 
 
 def login_enabled() -> bool:
@@ -29,11 +31,16 @@ def login_enabled() -> bool:
 def current_user() -> User | None:
     """The signed-in user, the local user when sign-in is off, or None (show sign-in)."""
     if not login_enabled():
-        return {"id": LOCAL_USER, "name": "You"}
+        return {"id": LOCAL_USER, "name": "You", "email": None, "full_name": None}
     if not st.user.get("is_logged_in", False):
         return None
     name = st.user.get("given_name") or st.user.get("name") or st.user.get("email") or "you"
-    return {"id": f"google:{st.user.get('sub')}", "name": str(name)}
+    return {
+        "id": f"google:{st.user.get('sub')}",
+        "name": str(name),
+        "email": st.user.get("email"),
+        "full_name": st.user.get("name"),
+    }
 
 
 def sign_in() -> None:

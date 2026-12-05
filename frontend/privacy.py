@@ -13,12 +13,13 @@ gift ideas for the people in your life.
 
 ### What we keep
 
-- **When you sign in with Google:** your Google account id, so we can show you only your
-  own list. Your name is shown on the page while you use it but is not stored. We do not
-  get your password, contacts, email messages or anything else from your Google account.
+- **When you sign in with Google:** your Google account id, email address and name, and
+  when you first and last used GiftWise. The id shows you only your own list; the email and
+  name let us (the people running GiftWise) tell users apart and answer you if you write to
+  us. We do not get your password, contacts, email messages or anything else from your
+  Google account, and we never email you.
 - **What you type in:** the people you add (name, relationship, birthday, interests,
   things they dislike, budget, notes) and their gifts (title, price, status, reaction).
-
 - **If you turn on phone notifications:** for each phone, the push address your phone's
   browser gives us (a long web address plus two encryption keys). It holds no name, email
   or phone number. We use it only to send that phone your birthday reminders (on Sundays,
@@ -43,9 +44,9 @@ The app runs on Streamlit Community Cloud and the data on Render (servers in the
 - **One person:** open them in People and click "Delete person". Their gifts go with them.
 - **Phone notifications:** in Calendar, click "Turn off on all my phones". You can also
   block notifications for GiftWise in your phone's settings.
-- **Everything:** click "Delete my data" at the bottom of any page and type DELETE. All
-  your people, gifts and phone notifications are deleted at once, for good, and you are
-  signed out. Nothing of yours is left with us.
+- **Everything:** click "Delete my data" at the bottom of any page and type DELETE. Your
+  account details, people, gifts and phone notifications are all deleted at once, for good,
+  and you are signed out. Nothing of yours is left with us.
 
 For any question, email {CONTACT}.
 """

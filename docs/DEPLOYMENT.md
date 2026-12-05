@@ -96,7 +96,7 @@ Rules that matter:
   after a break can take up to a minute while Render wakes up).
 - <https://giftwise.streamlit.app> shows "Sign in with Google"; after signing in, add a person.
 - Render → Manual Deploy → Restart service, then reload the app: the person is still there.
-- Neon → Tables shows `person` and `gift`.
+- Neon → Tables shows `appuser`, `person`, `gift` and the notification tables, plus the views `users_overview` and `user_birthdays`.
 - <https://giftwise.streamlit.app/?page=privacy> opens without signing in.
 - <https://giftwise-uy37.onrender.com> shows the landing page with the video; "Try it in 10
   seconds" opens the app, and on an empty list it adds the three sample people.
@@ -111,9 +111,10 @@ Rules that matter:
 | see backend errors | Render → giftwise-api → Logs |
 | see frontend errors | the app → Manage app (bottom right) → logs panel |
 | see the data | Neon → Tables, or SQL Editor |
-| count users who saved data | Neon SQL Editor: `select owner, count(*) from person group by owner;` |
+| see the users | Neon → Tables → `appuser` (one row per user), or the view `users_overview`: email, name, how many people and birthdays, first and last visit |
+| see one user's birthdays | Neon SQL Editor: `select person, relationship, birthday from user_birthdays where user_email = '…' order by birthday;` |
 | count sign-ins | PostHog → events `signed_in` |
-| delete a user's data | they click "Delete my data" (bottom of every page); by hand: Neon SQL Editor `delete from person where owner = 'google:…';` (their gifts go too) |
+| delete a user's data | they click "Delete my data" (bottom of every page); by hand: Neon SQL Editor `delete from person where owner = 'google:…'; delete from appuser where id = 'google:…';` (their gifts go too) |
 | roll back a bad push | `git revert <commit>` then `git push origin main` |
 
 The app stores no names or emails of users: only Google's account id (`google:<sub>`) as

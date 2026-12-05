@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel
 
 import app.main as app_main
-from app.db import get_session, init_db, make_engine
+from app.db import drop_views, get_session, init_db, make_engine
 from app.main import app, get_today
 
 TODAY = date(2026, 11, 1)  # every test sees the same day, so results never drift
@@ -50,6 +50,7 @@ def db_url(tmp_path) -> str:
     if not postgres:
         return f"sqlite:///{tmp_path / 'test.db'}"
     engine = make_engine(postgres)
+    drop_views(engine)  # views use the tables, so they go first
     SQLModel.metadata.drop_all(engine)  # start every test from an empty database
     engine.dispose()
     return postgres

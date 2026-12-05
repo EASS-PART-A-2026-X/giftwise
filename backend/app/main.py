@@ -27,6 +27,7 @@ from sqlmodel import Session, SQLModel, col, select
 from .birthdays import next_birthday
 from .db import get_session, init_db
 from .models import (
+    AppUser,
     DeviceCreate,
     Gift,
     GiftCreate,
@@ -39,6 +40,7 @@ from .models import (
     PersonCreate,
     PersonRead,
     PersonUpdate,
+    ProfileUpdate,
     PushDevice,
     Relation,
     SentNotice,
@@ -96,14 +98,34 @@ def check_api_token(authorization: Annotated[str | None, Header()] = None) -> No
         )
 
 
+SEEN_EVERY = timedelta(hours=1)  # how often last_seen is refreshed (not on every request)
+
+
 def get_owner(
     _: Annotated[None, Depends(check_api_token)],
     x_user: Annotated[
         str,
         Header(min_length=1, max_length=255, pattern=r"\S", description="The signed-in user's id"),
     ],
+    session: SessionDep,
 ) -> str:
-    return x_user.strip()
+    """The caller's user id. Their appuser row is made on their first request."""
+    owner = x_user.strip()
+    now = utcnow()
+    user = session.get(AppUser, owner)
+    if user is None:
+        session.add(AppUser(id=owner, created_at=now, last_seen=now))
+        session.commit()
+    elif now - aware(user.last_seen) > SEEN_EVERY:
+        user.last_seen = now
+        session.add(user)
+        session.commit()
+    return owner
+
+
+def aware(moment: datetime) -> datetime:
+    """SQLite gives back times without a time zone; they are UTC."""
+    return moment if moment.tzinfo else moment.replace(tzinfo=utcnow().tzinfo)
 
 
 OwnerDep = Annotated[str, Depends(get_owner)]
@@ -232,6 +254,17 @@ def delete_person(person_id: IdPath, session: SessionDep, owner: OwnerDep) -> Re
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+@app.put("/me")
+def save_profile(data: ProfileUpdate, session: SessionDep, owner: OwnerDep) -> dict[str, str]:
+    """The app sends the user's Google email and name after sign-in."""
+    user = session.get(AppUser, owner)
+    user.email = (data.email or "").strip() or None
+    user.name = (data.name or "").strip() or None
+    user.last_seen = utcnow()
+    save(session, user)
+    return {"status": "saved"}
+
+
 @app.delete("/me")
 def delete_my_data(session: SessionDep, owner: OwnerDep) -> dict[str, int]:
     """Deletes everything of the calling user: all their people and all their gifts."""
@@ -241,6 +274,10 @@ def delete_my_data(session: SessionDep, owner: OwnerDep) -> dict[str, int]:
     for table in (PushDevice, LinkCode, SentNotice):  # phones, codes, notification history
         for row in session.exec(select(table).where(table.owner == owner)).all():
             session.delete(row)
+    session.flush()  # the people go first: they point to the user row
+    user = session.get(AppUser, owner)
+    if user is not None:
+        session.delete(user)
     session.commit()
     return {"deleted_people": len(people)}
 
@@ -385,10 +422,7 @@ def notification_link(session: SessionDep, owner: OwnerDep) -> dict[str, str | i
 def add_device(data: DeviceCreate, session: SessionDep) -> dict[str, str]:
     """Called by the notify page with the code from the app. No sign-in: the code is the proof."""
     link = session.get(LinkCode, data.code.strip().upper())
-    expires = link.expires_at if link else None
-    if expires is not None and expires.tzinfo is None:  # SQLite returns naive UTC
-        expires = expires.replace(tzinfo=utcnow().tzinfo)
-    if link is None or expires < utcnow():
+    if link is None or aware(link.expires_at) < utcnow():
         raise HTTPException(
             status_code=404, detail="This code is wrong or expired. Get a new one in the app."
         )

@@ -643,3 +643,19 @@ def test_notifications_card_survives_a_backend_error(backend):
     at = visit(at, "calendar")
     assert not at.exception
     assert "Couldn't check phone notifications" in " ".join(c.value for c in at.caption)
+
+
+def test_save_profile_sends_email_and_name(backend):
+    import api
+
+    route = backend.put("/me").mock(return_value=httpx.Response(200, json={"status": "saved"}))
+    api.save_profile("google:1", "noa@example.com", "Noa Levi")
+    sent = route.calls.last.request
+    assert sent.headers["X-User"] == "google:1"
+    assert json.loads(sent.content) == {"email": "noa@example.com", "name": "Noa Levi"}
+
+
+def test_local_user_sends_no_profile(backend):
+    profile = backend.put("/me")
+    start_app(backend, [NOA])
+    assert not profile.called  # sign-in is off: no email to save

@@ -191,8 +191,10 @@ Each user signs in with Google and sees only their own people and gifts.
 
 - The frontend signs users in with `st.login()` (`frontend/auth.py`) and sends the user's id
   (Google's stable `sub`, as `google:<sub>`) in the `X-User` header of every backend call.
-  Names and emails are never sent to the backend.
-- The backend stores that id as each person's `owner` and filters every query by it.
+  Once per visit it also sends the user's Google email and name (`PUT /me`).
+- The backend keeps one row per user in the `appuser` table (id, email, name, first and last
+  visit); the row is made on the user's first request. Each person's `owner` points to it
+  (a foreign key), and every query is filtered by it.
   Someone else's person or gift answers 404, as if it did not exist.
 - The backend is public, so it trusts `X-User` only from a caller that also sends
   `Authorization: Bearer <API_TOKEN>`: the frontend. Set the same `API_TOKEN` on both.
@@ -326,7 +328,8 @@ backend has `API_TOKEN` set, it also needs `Authorization: Bearer <API_TOKEN>` (
 | GET | `/gifts/{id}` | 200 | 404, 422 |
 | PATCH | `/gifts/{id}` | 200 | 404, 422 |
 | DELETE | `/gifts/{id}` | 204 | 404, 422 |
-| DELETE | `/me`: all of this user's people, gifts and phones, answers `{"deleted_people": n}` | 200 | 422 |
+| PUT | `/me` `{"email", "name"}`: who this user is (from Google) | 200 | 422 |
+| DELETE | `/me`: this user's row and all their people, gifts and phones, answers `{"deleted_people": n}` | 200 | 422 |
 | GET | `/notifications`: how many phones get this user's notifications | 200 | 422 |
 | POST | `/notifications/link`: a 6-letter code for the notify page, good for 15 minutes | 200 | 422 |
 | DELETE | `/notifications/devices`: turn notifications off on all of this user's phones | 200 | 422 |

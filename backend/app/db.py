@@ -50,6 +50,8 @@ def init_db(target=None) -> None:
     target = target or engine
     SQLModel.metadata.create_all(target)
     add_owner_column(target)
+    link_people_to_users(target)
+    make_views(target)
 
 
 def add_owner_column(target) -> None:
@@ -64,6 +66,57 @@ def add_owner_column(target) -> None:
                 text("ALTER TABLE person ADD COLUMN owner VARCHAR(255) NOT NULL DEFAULT ''")
             )
             conn.execute(text("CREATE INDEX IF NOT EXISTS ix_person_owner ON person (owner)"))
+
+
+def link_people_to_users(target) -> None:
+    """Databases made before the appuser table existed: give every owner a user row, then
+    (PostgreSQL) make person.owner point to appuser.id like a new database does."""
+    with target.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO appuser (id, created_at, last_seen) "
+                "SELECT DISTINCT p.owner, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM person p "
+                "WHERE p.owner NOT IN (SELECT id FROM appuser)"
+            )
+        )
+    if target.dialect.name != "postgresql":
+        return  # SQLite cannot add a foreign key later; new SQLite files already have it
+    keys = inspect(target).get_foreign_keys("person")
+    if not any(k["referred_table"] == "appuser" for k in keys):
+        with target.begin() as conn:
+            conn.execute(
+                text(
+                    "ALTER TABLE person ADD CONSTRAINT person_owner_fkey "
+                    "FOREIGN KEY (owner) REFERENCES appuser (id)"
+                )
+            )
+
+
+# Two read-only views for looking at the data in the database console (Neon → Tables).
+VIEWS = {
+    "users_overview": """
+        SELECT u.email, u.name, COUNT(p.id) AS people, COUNT(p.birthday) AS birthdays,
+               u.created_at AS first_seen, u.last_seen, u.id AS user_id
+        FROM appuser u LEFT JOIN person p ON p.owner = u.id
+        GROUP BY u.id, u.email, u.name, u.created_at, u.last_seen""",
+    "user_birthdays": """
+        SELECT u.email AS user_email, u.name AS user_name, p.name AS person,
+               p.relationship, p.birthday, p.id AS person_id, u.id AS user_id
+        FROM appuser u JOIN person p ON p.owner = u.id""",
+}
+
+
+def drop_views(target) -> None:
+    with target.begin() as conn:
+        for name in VIEWS:
+            conn.execute(text(f"DROP VIEW IF EXISTS {name}"))
+
+
+def make_views(target) -> None:
+    drop_views(target)
+    with target.begin() as conn:
+        for name, query in VIEWS.items():
+            conn.execute(text(f"CREATE VIEW {name} AS {query}"))
 
 
 def get_session() -> Iterator[Session]:

@@ -143,11 +143,30 @@ class PersonUpdate(SQLModel):
     notes: str | None = None
 
 
+class AppUser(SQLModel, table=True):
+    """One row per signed-in user: who they are, and when they were first and last here.
+
+    Filled in by the backend on every user's first request; email and name come from the
+    app (PUT /me) right after Google sign-in. Every person row points to its user.
+    """
+
+    id: str = Field(primary_key=True, max_length=255)  # same as Person.owner, e.g. google:123
+    email: str | None = Field(default=None, max_length=320, index=True)
+    name: str | None = Field(default=None, max_length=200)
+    created_at: datetime = Field(default_factory=utcnow)
+    last_seen: datetime = Field(default_factory=utcnow)
+
+
+class ProfileUpdate(SQLModel):
+    email: str | None = Field(default=None, max_length=320)
+    name: str | None = Field(default=None, max_length=200)
+
+
 class Person(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     # Who this person belongs to: the signed-in user's id from the X-User header.
     # Never returned by the API (PersonRead leaves it out).
-    owner: str = Field(default="", index=True, max_length=255)
+    owner: str = Field(default="", index=True, max_length=255, foreign_key="appuser.id")
     name: str = Field(index=True)
     relationship: Relation
     birthday: date | None = None
