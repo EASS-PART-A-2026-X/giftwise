@@ -60,7 +60,7 @@ def test_cards_only_build_html():
 
 
 def test_helpers_are_pure():
-    assert imported_modules(ROOT / "insights.py") <= {"api", "datetime", "urllib"}
+    assert imported_modules(ROOT / "insights.py") <= {"api", "datetime", "urllib", "zoneinfo"}
     assert imported_modules(ROOT / "calendar_ics.py") <= {"datetime"}
     assert imported_modules(ROOT / "sample.py") <= {"datetime"}
     assert imported_modules(ROOT / "privacy.py") == set()
