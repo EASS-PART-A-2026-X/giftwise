@@ -57,7 +57,7 @@ Edit `.env`, then `docker compose up -d --build ai-service`.
 | --- | --- | --- |
 | Offline baseline | `AI_MODEL=offline` | default; no key; the same answer every time |
 | Ollama (local, free) | `AI_MODEL=ollama:<tag>` and `OLLAMA_BASE_URL=http://host.docker.internal:11434/v1` | run `ollama pull <tag>` first; warm it up with one request before a demo |
-| Gemini | `AI_MODEL=google:gemini-flash-latest` and `GOOGLE_API_KEY=…` | free plan: Google may use what is sent; quota per day |
+| Gemini | `AI_MODEL=google:gemini-3.5-flash-lite` and `GOOGLE_API_KEY=…` | free plan: Google may use what is sent; quota per day |
 
 `docker compose exec ai-service env | grep AI_MODEL` shows the model in use (never print the key).
 

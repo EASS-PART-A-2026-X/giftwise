@@ -56,7 +56,7 @@ deploy nothing.
 | `AI_SERVICE_URL` | Render (backend) | the AI service's address, e.g. `https://giftwise-ai-xxxx.onrender.com` |
 | `AI_READ_TIMEOUT` | Render (backend) | `75`: the AI service may need up to a minute to wake |
 | `AI_DAILY_LIMIT` | Render (backend) | AI suggestion runs per user per day (default `10`) |
-| `AI_MODEL` | Render (AI service) | `google:gemini-flash-latest` |
+| `AI_MODEL` | Render (AI service) | `google:gemini-3.5-flash-lite` |
 | `GOOGLE_API_KEY` | Render (AI service) | the Gemini key from Google AI Studio |
 | `BACKEND_URL` | Streamlit | `https://giftwise-api-sd3e.onrender.com` |
 | `POSTHOG_API_KEY`, `POSTHOG_HOST` | Streamlit | PostHog project key and `https://us.i.posthog.com` |
@@ -198,7 +198,7 @@ Set up once (Render → New → Web Service → the `deni-ing/giftwise` reposito
 
 1. Name `giftwise-ai`, language **Docker**, branch `main`, region **Ohio**, root directory
    `ai-service`, instance type **Free**, health check path `/health`.
-2. Environment: `AI_MODEL` = `google:gemini-flash-latest`, `GOOGLE_API_KEY` = the key from
+2. Environment: `AI_MODEL` = `google:gemini-3.5-flash-lite`, `GOOGLE_API_KEY` = the key from
    [Google AI Studio](https://aistudio.google.com/apikey) (Get API key → Create). Create it.
 3. When it is live, copy its address, and in the **backend** service's Environment add
    `AI_SERVICE_URL` = that address and `AI_READ_TIMEOUT` = `75`. Save (the backend redeploys).

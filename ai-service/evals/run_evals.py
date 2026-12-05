@@ -5,7 +5,7 @@ stands in for the model: offline, free, the same answer every time.
 Free local model (Ollama running on this machine):
     AI_MODEL=ollama:<tag> OLLAMA_BASE_URL=http://localhost:11434/v1 uv run python -m evals.run_evals
 Gemini (uses the free tier's quota; see the README for the data note):
-    AI_MODEL=google:gemini-flash-latest GOOGLE_API_KEY=... uv run python -m evals.run_evals
+    AI_MODEL=google:gemini-3.5-flash-lite GOOGLE_API_KEY=... uv run python -m evals.run_evals
 Add --save to write the table to evals/results/<date>_<model>.md.
 """
 

@@ -9,7 +9,7 @@ from app.baseline import offline_model
 from app.rules import mentions, same_title
 from app.schemas import GiftIdeas, SuggestRequest
 
-# "<provider>:<model>": "google:gemini-flash-latest" (needs GOOGLE_API_KEY),
+# "<provider>:<model>": "google:gemini-3.5-flash-lite" (needs GOOGLE_API_KEY),
 # "ollama:<tag>" (needs OLLAMA_BASE_URL), "openai:<model>". "offline" (the default) =
 # the plain-code baseline in baseline.py: no network, no key, no cost, same answer
 # every time. Tests and a clean checkout use it; tests swap in other fakes too.
