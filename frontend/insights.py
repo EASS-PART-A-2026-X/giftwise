@@ -89,7 +89,7 @@ def today_in(tz: str | None) -> date:
     Streamlit Cloud runs on UTC, which is still "yesterday" after midnight in Israel."""
     try:
         zone = ZoneInfo(tz or DEFAULT_TIMEZONE)
-    except (ValueError, ZoneInfoNotFoundError):  # unknown name, or no time zone data
+    except ValueError, ZoneInfoNotFoundError:  # unknown name, or no time zone data
         try:
             zone = ZoneInfo(DEFAULT_TIMEZONE)
         except ZoneInfoNotFoundError:

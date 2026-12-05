@@ -42,6 +42,12 @@ git remote -v   # two (push) lines
 A push to `main` redeploys both Render and Streamlit within a few minutes. Other branches
 deploy nothing.
 
+Every link to the app (landing page, gift guide, phone notifications, the app's own links) uses
+`https://giftwise.streamlit.app/?embed=true&intro=seen`. `embed=true` makes Streamlit Cloud
+hide its own badges (the red "Hosted with Streamlit" crown and the creator's picture); app CSS
+cannot hide them, because they sit outside the app's frame. A Home Screen icon must be added
+from that address too.
+
 ## Secrets and settings
 
 | Name | Where | What |
@@ -136,6 +142,7 @@ Two parts fall asleep on the free plans, and each has its own alarm clock:
 | --- | --- | --- |
 | Backend (Render) | 15 minutes without a request; waking takes about a minute | [cron-job.org](https://cron-job.org): a free job that opens `https://giftwise-api-sd3e.onrender.com/health` every 10 minutes |
 | App (Streamlit Community Cloud) | 12 hours without a visit | `.github/workflows/keep-awake.yml`: a GitHub Action that opens the app in a real browser every 6 hours (and presses "Yes, get this app back up!" if it fell asleep) |
+| AI service (Render) | 15 minutes without a request | nothing, on purpose: it wakes when someone asks for ideas (up to a minute), and keeping it awake would use up the free hours |
 
 The landing page (a static site) and Neon (wakes in about a second) need nothing.
 

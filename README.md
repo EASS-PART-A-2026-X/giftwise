@@ -9,7 +9,7 @@ EASS course product (Class X, HIT, 2026–2027). It grows in three stages:
 | --- | --- | --- |
 | EX1 | Backend: FastAPI + Pydantic + SQLite, tests, Docker | ✅ |
 | EX2 | Browser frontend (Streamlit) | ✅ |
-| EX3 | AI service (Pydantic AI) for gift suggestions + Docker Compose | planned |
+| EX3 | AI service (Pydantic AI) for gift ideas, Docker Compose, CI, evaluation, runbook | ✅ built; demo video, release tag and AI-use note before 11 Jan 2027 (see [EX3 submission](#ex3-submission)) |
 
 ## Architecture
 
@@ -50,8 +50,10 @@ and the backend validates them before the user can save one.
 - `frontend/calendar_ics.py`: birthday reminders as an `.ics` file for Google / Apple / Outlook calendar
 - `frontend/sample.py`: three sample people, so a new user can try the app in one click
 - `frontend/privacy.py`: the privacy policy, at `/?page=privacy` (Google sign-in links to it)
-- `frontend/intro.py`: the slogan (the opening video moved to the landing page)
-- `frontend/background.py`: the winter-night picture behind the page, with snow, smoke, sparks and fire glow animated on top
+- `frontend/intro.py`: the slogan (the opening video lives on the landing page)
+- `frontend/background.py`: the winter-night picture behind the page, with snow, smoke, sparks and
+  fire glow animated on top (computers only: on a phone the card covers the screen, so phones get a
+  plain colour and save the battery)
 - `frontend/style.py`: the look (CSS only): rustic Christmas to match the landing page (cream paper,
   plaid ribbon, string lights, a wooden board for the next birthday, barn-red buttons), a bottom
   tab bar and a round + button on every screen
@@ -62,6 +64,12 @@ and the backend validates them before the user can save one.
   research behind it, a gift compass and a card writer. See [landing/README.md](landing/README.md)
 
 Only the backend reads and writes the database. The frontend only calls the backend's HTTP API.
+
+- `.github/workflows/ci.yml`: CI on every push: lint and tests for each service, then all three
+  started with Docker Compose, AI ideas asked through the backend, and the AI stopped to check
+  the failure path. `.github/workflows/keep-awake.yml` keeps the deployed app awake.
+- `compose.yaml`, `.env.example`: the three services on one network; every setting with its default
+- `docs/DEPLOYMENT.md` (the live site), `docs/RUNBOOK.md` (run, check, recover)
 
 ## Requirements
 
@@ -90,6 +98,9 @@ variable before starting the service.
 | ai-service | `AI_MODEL` | `offline` | `offline`, `ollama:<tag>`, `google:<model>` (e.g. `google:gemini-3.5-flash-lite`) |
 | ai-service | `GOOGLE_API_KEY` | empty | Gemini key, only with `AI_MODEL=google:…`; never commit it |
 | ai-service | `OLLAMA_BASE_URL` | empty | e.g. `http://localhost:11434/v1`, only with `AI_MODEL=ollama:…` |
+| backend | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | empty (notifications off) | the key pair that signs phone notifications, and a `mailto:` contact |
+| backend | `CRON_TOKEN` | empty (run refused) | the secret that cron-job.org sends to start the daily notifications run |
+| backend | `LANDING_ORIGIN` | `https://giftwise-uy37.onrender.com` | the site allowed to register phones (CORS) |
 
 ## Run locally
 
@@ -154,8 +165,8 @@ What you can do there:
 - **Add a person** (the round + at the bottom right): name is required; everything else is optional
 
 Every save or delete can be undone from the bar at the top. At the bottom of every page:
-the privacy policy, and "Delete my data", which deletes all of the user's people and gifts
-(after typing DELETE) and signs them out. A brand-new user can click
+"About GiftWise", "Gift guide", the privacy policy, and "Delete my data", which deletes the
+user's account row, people, gifts and linked phones (after typing DELETE) and signs them out. A brand-new user can click
 "or try it with sample people" to see the app filled in, then undo it; the landing page's
 "Try it in 10 seconds" does the same by opening the app with `?sample=1` (only on an empty list,
 once). The navigation is a tab bar at the bottom, on a phone and on a computer alike.
@@ -176,20 +187,25 @@ Error states, to check by hand:
 
 - Landing page: <https://giftwise-uy37.onrender.com> (Render, free static site), and the
   gift guide: <https://giftwise-uy37.onrender.com/perfect-gift.html>
-- App: <https://giftwise.streamlit.app> (Streamlit Community Cloud)
+- App: <https://giftwise.streamlit.app/?embed=true&intro=seen> (Streamlit Community Cloud).
+  Every link to the app carries `?embed=true`, which hides Streamlit Cloud's own badges
 - API: <https://giftwise-api-sd3e.onrender.com/docs> (Render, free instance)
+- AI service: <https://giftwise-ai-x5hl.onrender.com/health> (Render, free instance; only the
+  backend calls it), with Google Gemini 3.5 Flash-Lite
 
-All three deploy automatically on every push to `main`. The free plans put the backend and the
-app to sleep when nobody visits; a 10-minute ping and a 6-hour GitHub Action keep them awake
-(see "Keep it awake" in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). The data lives in
+All four deploy automatically on every push to `main`. The free plans put the services to sleep
+when nobody visits: a 10-minute ping keeps the backend awake from 07:00 to midnight, a 6-hour
+GitHub Action keeps the app awake, and the AI service sleeps until someone asks for ideas (see
+"Keep it awake" in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). The data lives in
 a free PostgreSQL database on [Neon](https://neon.tech), so it survives sleeps and deploys.
 
 How it is set up:
 
 | Service | Platform | Settings |
 | --- | --- | --- |
-| backend | Render web service | Docker, root directory `backend`, env `PORT=8000`, `API_TOKEN` and `DATABASE_URL` (the Neon connection string), health check `/health` |
+| backend | Render web service | Docker, root directory `backend`, env `PORT=8000`, `API_TOKEN`, `DATABASE_URL` (the Neon connection string), the notification keys (see Configuration), health check `/health` |
 | database | Neon (free) | one PostgreSQL database; the backend creates the tables on startup |
+| ai-service | Render web service | Docker, root directory `ai-service`, env `AI_MODEL=google:gemini-3.5-flash-lite` and `GOOGLE_API_KEY`, health check `/health`; the backend has `AI_SERVICE_URL` and `AI_READ_TIMEOUT=75` |
 | landing | Render static site | no root directory, publish directory `landing`, build command `echo static` |
 | frontend | Streamlit Community Cloud | main file `frontend/streamlit_app.py`, Python 3.14, secrets `BACKEND_URL`, `API_TOKEN`, `POSTHOG_API_KEY` and `[auth]` (see Sign-in) |
 
@@ -443,9 +459,46 @@ snowboarder scores 0 (the baseline scores 1.00 because it pastes the word into e
 a provider's temporary 503 counts as a failed case. The baseline's result says the harness
 works, not that any model is good.
 
+## Speed
+
+What makes the app quick, and how we check it:
+
+- **One call per page.** `GET /home` returns people, upcoming birthdays and gifts together
+  (before: 2 calls plus one per person, so 18 calls for 16 people).
+- **Reads kept for a minute.** `frontend/api.py` keeps each user's reads for 60 s and one
+  connection pool (no new TLS handshake per call); any change the user makes drops their copy.
+- **Fragments.** On Ideas and in the notifications card, a click reruns only that part of
+  the page (`st.fragment`), not the whole page with its CSS and background.
+- **Phones.** No animated background (it is hidden behind the card anyway): idle CPU in a
+  phone-sized, 4× throttled browser fell from about 60% to 15%.
+- **Landing page.** The 3 MB video starts downloading after the page has loaded, and not at all
+  with "save data", a slow connection or reduced motion.
+- **Measured.** PostHog's `data_loaded` and `ai_ideas_shown` events carry the time in ms.
+
+## Time zones
+
+Render and Streamlit Cloud run on UTC, two hours behind Israel in winter, so between midnight and
+02:00 the servers still said "yesterday" (a birthday that had passed still showed "Today!"). Now
+"today" is the user's day: the frontend reads the browser's time zone (`st.context.timezone`) and
+sends it to the backend (`tz=`), which uses it for countdowns and the daily AI limit. Without it
+both use `Asia/Jerusalem`. Phone notifications run on Israel time. `backend/tests/test_today.py`
+freezes the clock at 22:42 UTC on 5 December and expects 6 December in Israel.
+
+## Known limitations
+
+- Free hosting: after a quiet time, the first request waits up to a minute while Render wakes the
+  backend (at night) or the AI service.
+- Gemini's free plan has daily and per-minute quotas and may use what is sent to improve Google's
+  products (the privacy policy says so; GiftWise sends no names). A temporary provider overload
+  shows "The AI helper is not available right now".
+- The evaluation is small: 10 synthetic cases, one run each, word-matching scores.
+- After Google sign-in Streamlit returns to the address without `?embed=true`, so its badges show
+  until the next visit through a link; `?sample=1` is also lost through sign-in.
+- iPhone shows web notifications only for a site added to the Home Screen (iOS 16.4+).
+
 ## API
 
-Every path except `/health` needs an `X-User` header (the user's id; 422 without it). When the
+Every path except `/health` and the three in the second table needs an `X-User` header (the user's id; 422 without it). When the
 backend has `API_TOKEN` set, it also needs `Authorization: Bearer <API_TOKEN>` (401 without it).
 
 | Method | Path | Success | Errors |
@@ -521,6 +574,21 @@ video (`landing/hero.mp4`, re-encoded smaller, no sound).
 
 Fonts, from Google Fonts under the SIL Open Font License: Archivo Black, Big Shoulders Display,
 DM Mono, Instrument Serif and Inter.
+
+## EX3 submission
+
+| Requirement | Where |
+| --- | --- |
+| Three application services, Pydantic AI | `frontend/`, `backend/`, `ai-service/`; [AI gift ideas](#ai-gift-ideas) |
+| Docker Compose, persistent data | `compose.yaml`; [Run with Docker Compose](#run-with-docker-compose) |
+| Automated and failure tests | [Test](#test); `backend/tests/test_suggestions.py`, `ai-service/tests/test_suggest.py` |
+| Basic CI | `.github/workflows/ci.yml` (GitHub → Actions → CI) |
+| AI evaluation dataset and results | `ai-service/evals/`; results table under [AI gift ideas](#ai-gift-ideas) |
+| Runbook | [docs/RUNBOOK.md](docs/RUNBOOK.md) |
+| Release | tag `v1.0.0` on the submitted commit (`git tag v1.0.0 && git push origin v1.0.0`) |
+| Recorded demo (English, about 5 minutes) | link: *to be added* |
+| AI-use note | below, written by the student |
+| Open-source evidence | table below |
 
 ## AI-use note
 
