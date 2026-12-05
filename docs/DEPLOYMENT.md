@@ -46,6 +46,10 @@ deploy nothing.
 | `PORT` | Render | `8000` |
 | `DATABASE_URL` | Render | Neon connection string (`postgresql://…?sslmode=require`) |
 | `API_TOKEN` | Render **and** Streamlit | the same random value on both; the backend answers only callers that send it |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Render | the key pair that signs phone notifications (see "Phone notifications") |
+| `VAPID_SUBJECT` | Render | `mailto:` + a contact email; push services use it if something goes wrong |
+| `CRON_TOKEN` | Render and cron-job.org | random value; only a caller that sends it can start the daily notifications run |
+| `LANDING_ORIGIN` | Render (optional) | `https://giftwise-uy37.onrender.com` (the default): the site allowed to register phones |
 | `BACKEND_URL` | Streamlit | `https://giftwise-api-sd3e.onrender.com` |
 | `POSTHOG_API_KEY`, `POSTHOG_HOST` | Streamlit | PostHog project key and `https://us.i.posthog.com` |
 | `[auth]` table | Streamlit | `redirect_uri`, `cookie_secret`, `client_id`, `client_secret`, `server_metadata_url` |
@@ -133,6 +137,46 @@ workspace, so do not keep a second free web service awake the same way.
 
 The Action runs in the `deni-ing/giftwise` mirror only (the course repository skips it). To try
 it by hand: GitHub → the mirror → Actions → "Keep the app awake" → Run workflow.
+
+## Phone notifications
+
+GiftWise sends Web Push notifications: every Sunday (birthdays this week), on the 1st of the
+month (birthdays this month) and the day before each birthday (with the gift's status).
+
+How a phone is linked:
+
+1. In the app, Calendar → 🔔 Phone notifications → "Turn on for my phone". The backend makes a
+   6-letter code that lasts 15 minutes (`POST /notifications/link`).
+2. "Open on this phone" opens `landing/notify.html?code=…`. The page asks for permission,
+   subscribes with the VAPID public key and sends the code and the push address to
+   `POST /notifications/devices`. The code is the proof; that call needs no `API_TOKEN`.
+3. iPhone (iOS 16.4+) shows web notifications only for sites added to the Home Screen. The page
+   explains how; the Home Screen app opens `notify.html`, where the code is typed in.
+
+How they are sent: a daily cron-job.org job calls `POST /notifications/run` with
+`Authorization: Bearer <CRON_TOKEN>`. The backend takes "today" in Israel time, works out each
+user's notices (`backend/app/notifications.py`), sends them with `pywebpush`, and records each
+one in `sentnotice`, so calling twice a day never sends twice. Phones that unsubscribed (the push
+service answers 404/410) are removed.
+
+Set it up once:
+
+1. Make the key pair on your own computer, from `backend/` (never paste the output anywhere
+   but Render):
+
+   ```bash
+   uv run python -c "import base64;from cryptography.hazmat.primitives.asymmetric import ec;from cryptography.hazmat.primitives import serialization as s;k=ec.generate_private_key(ec.SECP256R1());b=lambda x:base64.urlsafe_b64encode(x).rstrip(b'=').decode();print('VAPID_PRIVATE_KEY='+b(k.private_numbers().private_value.to_bytes(32,'big')));print('VAPID_PUBLIC_KEY='+b(k.public_key().public_bytes(s.Encoding.X962,s.PublicFormat.UncompressedPoint)))"
+   ```
+
+2. Render → giftwise-api → Environment: add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
+   `VAPID_SUBJECT` (`mailto:` + your email) and `CRON_TOKEN` (a random value), then save.
+3. cron-job.org → Create cronjob: URL `https://giftwise-api-sd3e.onrender.com/notifications/run`,
+   every day at 09:00, time zone Asia/Jerusalem. Advanced: request method **POST**, header
+   `Authorization` = `Bearer <CRON_TOKEN>`, timeout 30 seconds or more (the 10-minute
+   `/health` job keeps the backend awake). The history should show `200 OK` and a body like
+   `{"day": "...", "users": 1, "sent": 0, ...}`.
+
+Changing the VAPID keys turns off every linked phone: each one has to be linked again.
 
 ## Free-plan limits
 

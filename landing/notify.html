@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GiftWise: phone notifications</title>
+<meta name="description" content="Turn on GiftWise birthday notifications on this phone.">
+<meta name="theme-color" content="#1C3326">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GiftWise">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=DM+Mono:wght@500&family=Instrument+Serif:ital@1&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2A1D14;--bg:#F7F1E3;--paper:#FBF6EA;--red:#8E2B22;--red-dark:#5B1B15;--gold:#D9A441;
+  --night:#1C3326;--muted:#6B5A45;--line:#D3C3A5;--pine:#3E6B47;
+  --display:'Big Shoulders Display',Impact,sans-serif;--mono:'DM Mono',ui-monospace,monospace;
+  --serif:'Instrument Serif',Georgia,serif;--sans:Inter,system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{overflow-x:hidden}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);min-height:100vh;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{background:var(--night);color:var(--paper);padding:18px 22px;display:flex;justify-content:space-between;align-items:center}
+header a{color:var(--paper);text-decoration:none}
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:2px;text-transform:uppercase}
+.logo{font-family:var(--display);font-size:24px;letter-spacing:1px}
+.logo span{color:var(--gold)}
+main{max-width:520px;margin:0 auto;padding:28px 22px 60px}
+h1{font-family:var(--display);font-weight:900;text-transform:uppercase;font-size:clamp(44px,13vw,64px);line-height:.9;margin:6px 0 14px}
+h1 em{font-family:var(--serif);font-weight:400;text-transform:none;color:var(--red)}
+p{line-height:1.55;margin:0 0 14px}
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:20px;margin:20px 0}
+.when{list-style:none;padding:0;margin:0}
+.when li{display:flex;gap:14px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.when li:last-child{border:0}
+.when b{display:block}
+.when small{color:var(--muted)}
+.ico{font-size:24px;width:32px;text-align:center}
+label{display:block;margin-bottom:8px}
+input{width:100%;font:600 26px var(--mono);letter-spacing:6px;text-transform:uppercase;text-align:center;
+  padding:14px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input:focus{outline:none;border-color:var(--red)}
+button{width:100%;min-height:58px;margin-top:14px;border:0;border-radius:10px;background:var(--red);color:var(--paper);
+  font:600 18px var(--sans);box-shadow:0 5px 0 var(--red-dark);cursor:pointer}
+button:disabled{opacity:.6}
+#msg{margin-top:16px;padding:14px;border-radius:10px;display:none}
+#msg.ok{display:block;background:#E3EEDF;color:#1F3A2B}
+#msg.err{display:block;background:#F6DEDA;color:var(--red-dark)}
+#ios{display:none}
+.steps{padding-left:20px;margin:0}
+.steps li{margin:8px 0}
+.back{display:block;text-align:center;margin-top:26px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="./">GIFT<span>WISE</span></a>
+  <span class="mono">🔔 Notifications</span>
+</header>
+<main>
+  <p class="mono" style="color:var(--muted)">On this phone</p>
+  <h1>Never miss <em>a birthday</em></h1>
+  <p>GiftWise will send this phone a short notification:</p>
+
+  <div class="card">
+    <ul class="when">
+      <li><span class="ico">🎂</span><span><b>Every Sunday</b><small>Who has a birthday this week</small></span></li>
+      <li><span class="ico">📅</span><span><b>On the 1st of the month</b><small>Everyone with a birthday this month</small></span></li>
+      <li><span class="ico">🎁</span><span><b>The day before</b><small>Whose birthday is tomorrow, and how the gift is going</small></span></li>
+    </ul>
+  </div>
+
+  <div class="card" id="ios">
+    <p><b>On iPhone, add GiftWise to your Home Screen first:</b></p>
+    <ol class="steps">
+      <li>Tap the <b>Share</b> button in Safari (the square with the arrow).</li>
+      <li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+      <li>Open <b>GiftWise</b> from your Home Screen. This page opens: type the code from the app there.</li>
+    </ol>
+    <p style="margin:10px 0 0"><small>Needs iOS 16.4 or newer.</small></p>
+  </div>
+
+  <div class="card" id="form">
+    <label for="code">Code from the GiftWise app (Calendar → 🔔 Phone notifications)</label>
+    <input id="code" maxlength="12" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABC123">
+    <button id="go">Turn on notifications</button>
+    <div id="msg" role="status"></div>
+  </div>
+
+  <a class="back" href="./">← GiftWise home</a>
+</main>
+<script>
+const API = "https://giftwise-api-sd3e.onrender.com";
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+if (params.get("code")) $("code").value = params.get("code").toUpperCase();
+
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+if (isIOS && !standalone) $("ios").style.display = "block";
+
+function say(text, ok) { const m = $("msg"); m.textContent = text; m.className = ok ? "ok" : "err"; }
+
+function keyBytes(base64) {
+  const pad = "=".repeat((4 - (base64.length % 4)) % 4);
+  const raw = atob((base64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+async function turnOn() {
+  const code = $("code").value.trim().toUpperCase();
+  if (code.length < 4) return say("Type the code shown in the GiftWise app.", false);
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    return say(isIOS && !standalone
+      ? "On iPhone, first add GiftWise to your Home Screen (steps above), then open it from there."
+      : "This browser can't show notifications. Try Chrome on Android, or Safari on iPhone from the Home Screen.", false);
+  }
+  $("go").disabled = true; say("Asking this phone for permission…", true);
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") throw new Error("Notifications are blocked. Allow them for this site in the phone's settings, then try again.");
+    say("Waking the GiftWise server (can take up to a minute)…", true);
+    const keyRes = await fetch(`${API}/notifications/public-key`);
+    if (!keyRes.ok) throw new Error("Notifications aren't set up on the server yet.");
+    const { key } = await keyRes.json();
+    const reg = await navigator.serviceWorker.register("sw.js");
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+    const res = await fetch(`${API}/notifications/devices`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, subscription: sub.toJSON() }),
+    });
+    if (res.status === 404) throw new Error("This code is wrong or expired. Get a new one in the app (it lasts 15 minutes).");
+    if (!res.ok) throw new Error("Something went wrong. Please try again.");
+    say("✅ Done! This phone will get GiftWise birthday notifications. You can close this page.", true);
+  } catch (err) {
+    say(err.message || String(err), false);
+  } finally {
+    $("go").disabled = false;
+  }
+}
+$("go").addEventListener("click", turnOn);
+</script>
+</body>
+</html>

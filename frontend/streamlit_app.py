@@ -6,7 +6,7 @@ and Add a person. Reversible changes offer Undo; plain successes show a short to
 """
 
 import string
-from datetime import date
+from datetime import date, datetime
 
 import streamlit as st
 
@@ -35,6 +35,8 @@ GUIDE_URL = f"{LANDING_URL}/perfect-gift.html"  # how to choose the perfect gift
 LANDING_FROM_APP = f"{LANDING_URL}/?from=app"
 GUIDE_FROM_APP = f"{GUIDE_URL}?from=app"
 LANDING_FROM_SIGN_IN = f"{LANDING_URL}/?from=signin"
+NOTIFY_URL = f"{LANDING_URL}/notify.html"
+CODE_MINUTES = 14  # the backend's codes last 15; show a new one a little before that
 PAGES = {
     "home": "Home",
     "people": "People",
@@ -273,6 +275,60 @@ def delete_my_data(uid: str) -> None:
     else:
         go("home")
         done(f"Deleted all your data ({deleted} people).")
+
+
+def phone_notifications(uid: str) -> None:
+    """Calendar card: link a phone to Sunday / 1st-of-month / day-before notifications."""
+    with st.container(border=True, key="notify-card"):
+        st.markdown("**🔔 Phone notifications**")
+        try:
+            devices = api.notification_devices(uid)
+        except api.BackendError:
+            st.caption("Couldn't check phone notifications right now.")
+            return
+        when = "every Sunday, on the 1st of the month and the day before each birthday"
+        if devices:
+            phones = "1 phone" if devices == 1 else f"{devices} phones"
+            st.caption(f"On for {phones}: {when}.")
+        else:
+            st.caption(f"Get a notification on your phone {when}.")
+
+        now = datetime.now().timestamp()
+        code, made = st.session_state.get("notify_code", (None, 0.0))
+        if code and now - made > CODE_MINUTES * 60:
+            code = None
+        if code:
+            st.link_button(
+                "Open on this phone", f"{NOTIFY_URL}?code={code}", type="primary", width="stretch"
+            )
+            st.markdown(
+                f"Your code: **`{code}`** (good for 15 minutes).  \n"
+                f"On a computer? Open `{NOTIFY_URL.removeprefix('https://')}` on your phone "
+                "and type the code. On iPhone, the page shows how to add GiftWise to the Home "
+                "Screen first."
+            )
+        elif st.button(
+            "Add another phone" if devices else "Turn on for my phone",
+            key="notify-on",
+            type="secondary" if devices else "primary",
+            width="stretch",
+        ):
+            try:
+                st.session_state["notify_code"] = (api.notification_code(uid), now)
+            except api.BackendError as exc:
+                show_error(exc)
+            else:
+                track("notifications_code")
+                st.rerun()
+        if devices and st.button("Turn off on all my phones", key="notify-off", width="stretch"):
+            try:
+                api.notifications_off(uid)
+            except api.BackendError as exc:
+                show_error(exc)
+            else:
+                st.session_state.pop("notify_code", None)
+                track("notifications_off")
+                done("Phone notifications are off.")
 
 
 # ---------- intro: once per visit ----------
@@ -652,6 +708,7 @@ elif page == "calendar":
             "before each birthday.",
         )
         st.html(cards.calendar_html(people, today, soon))
+    phone_notifications(uid)
     summary_html = cards.year_summary_html(insights.year_summary(all_gifts, today.year))
     if summary_html:
         st.html(summary_html)

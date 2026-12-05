@@ -51,6 +51,7 @@ def start_app(backend, people=(), upcoming=(), gifts=None) -> AppTest:
     gifts = gifts or {}
     backend.get("/people").mock(return_value=httpx.Response(200, json=list(people)))
     backend.get("/people/upcoming").mock(return_value=httpx.Response(200, json=list(upcoming)))
+    backend.get("/notifications").mock(return_value=httpx.Response(200, json={"devices": 0}))
     for person in people:
         backend.get(f"/people/{person['id']}/gifts").mock(
             return_value=httpx.Response(200, json=gifts.get(person["id"], []))
@@ -605,3 +606,40 @@ def test_sample_link_leaves_a_list_that_has_people(backend):
     at.run()
     assert not post.called
     assert "sample" not in at.query_params
+
+
+# ---------- phone notifications ----------
+
+
+def test_calendar_offers_phone_notifications(backend):
+    backend.post("/notifications/link").mock(
+        return_value=httpx.Response(200, json={"code": "ABC234", "expires_in": 900})
+    )
+    at = visit(start_app(backend, [NOA]), "calendar")
+    assert has_button(at, "notify-on") and not has_button(at, "notify-off")
+    at.button(key="notify-on").click().run()
+    assert not at.exception
+    assert "ABC234" in " ".join(m.value for m in at.markdown)
+    link = [b for b in at.get("link_button") if b.proto.label == "Open on this phone"]
+    assert link and link[0].proto.url.endswith("/notify.html?code=ABC234")
+
+
+def test_phone_notifications_can_be_turned_off(backend):
+    at = start_app(backend, [NOA])
+    backend.get("/notifications").mock(return_value=httpx.Response(200, json={"devices": 2}))
+    off = backend.delete("/notifications/devices").mock(
+        return_value=httpx.Response(200, json={"removed": 2})
+    )
+    at = visit(at, "calendar")
+    assert "2 phones" in " ".join(c.value for c in at.caption)
+    at.button(key="notify-off").click().run()
+    assert off.called
+    assert "Phone notifications are off." in toasts(at) + [s.value for s in at.success]
+
+
+def test_notifications_card_survives_a_backend_error(backend):
+    at = start_app(backend, [NOA])
+    backend.get("/notifications").mock(return_value=httpx.Response(500, json={"detail": "x"}))
+    at = visit(at, "calendar")
+    assert not at.exception
+    assert "Couldn't check phone notifications" in " ".join(c.value for c in at.caption)

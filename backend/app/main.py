@@ -1,32 +1,51 @@
 """GiftWise backend: people, their gifts, and upcoming birthdays."""
 
+import json
 import os
 import secrets
+from collections.abc import Callable
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, datetime, timedelta
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Path, Query, Response, status
+from fastapi import (
+    Depends,
+    FastAPI,
+    Header,
+    HTTPException,
+    Path,
+    Query,
+    Response,
+    status,
+)
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import ValidationError
 from sqlmodel import Session, SQLModel, col, select
 
 from .birthdays import next_birthday
 from .db import get_session, init_db
 from .models import (
+    DeviceCreate,
     Gift,
     GiftCreate,
     GiftRead,
     GiftStatus,
     GiftUpdate,
+    LinkCode,
+    NotificationStatus,
     Person,
     PersonCreate,
     PersonRead,
     PersonUpdate,
+    PushDevice,
     Relation,
+    SentNotice,
     UpcomingBirthday,
     utcnow,
 )
+from .notifications import Notice, Someone, notices_for
 
 
 @asynccontextmanager
@@ -36,6 +55,15 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="GiftWise API", version="0.1.0", lifespan=lifespan)
+
+# The landing page's notify page (another site) registers phones straight with the backend.
+LANDING_ORIGIN = os.getenv("LANDING_ORIGIN", "https://giftwise-uy37.onrender.com")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[LANDING_ORIGIN, "http://localhost:8080"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 SessionDep = Annotated[Session, Depends(get_session)]
 # SQLite stores ids as signed 64-bit integers; larger numbers would crash the query.
@@ -210,6 +238,9 @@ def delete_my_data(session: SessionDep, owner: OwnerDep) -> dict[str, int]:
     people = session.exec(select(Person).where(Person.owner == owner)).all()
     for person in people:
         session.delete(person)  # their gifts go with them
+    for table in (PushDevice, LinkCode, SentNotice):  # phones, codes, notification history
+        for row in session.exec(select(table).where(table.owner == owner)).all():
+            session.delete(row)
     session.commit()
     return {"deleted_people": len(people)}
 
@@ -257,3 +288,179 @@ def delete_gift(gift_id: IdPath, session: SessionDep, owner: OwnerDep) -> Respon
     session.delete(get_gift_or_404(session, gift_id, owner))
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ---------- phone notifications (Web Push) ----------
+#
+# 1. The app (signed in) asks POST /notifications/link for a short code.
+# 2. The landing page's notify page asks the phone for permission, then sends the code and
+#    the phone's push address to POST /notifications/devices (no sign-in on that page).
+# 3. Once a day cron-job.org calls POST /notifications/run, which works out what to send
+#    (notifications.py) and pushes it to every phone of every user.
+
+VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "")
+VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "")
+VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "mailto:giftwise@example.com")
+CRON_TOKEN = os.getenv("CRON_TOKEN", "")
+ISRAEL = ZoneInfo("Asia/Jerusalem")
+CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I: easy to type on a phone
+CODE_LIFETIME = timedelta(minutes=15)
+
+# Gifts that count for "tomorrow": the most advanced one wins.
+STATUS_ORDER = {"given": 4, "purchased": 3, "planned": 2, "idea": 1}
+
+
+class PushGone(Exception):
+    """The push service says this phone unsubscribed: forget it."""
+
+
+def send_web_push(device: PushDevice, notice: Notice) -> None:
+    """Encrypt and send one notification. Replaced by a fake in tests."""
+    from pywebpush import WebPushException, webpush
+
+    try:
+        webpush(
+            subscription_info={
+                "endpoint": device.endpoint,
+                "keys": {"p256dh": device.p256dh, "auth": device.auth},
+            },
+            data=json.dumps({"title": notice.title, "body": notice.body, "url": notice.url}),
+            vapid_private_key=VAPID_PRIVATE_KEY,
+            vapid_claims={"sub": VAPID_SUBJECT},
+            ttl=12 * 3600,
+        )
+    except WebPushException as exc:
+        if exc.response is not None and exc.response.status_code in (404, 410):
+            raise PushGone from exc
+        raise
+
+
+def get_sender() -> Callable[[PushDevice, Notice], None]:
+    return send_web_push
+
+
+SenderDep = Annotated[Callable[[PushDevice, Notice], None], Depends(get_sender)]
+
+
+def israel_today() -> date:
+    return datetime.now(ISRAEL).date()
+
+
+IsraelTodayDep = Annotated[date, Depends(israel_today)]
+
+
+def check_cron_token(authorization: Annotated[str | None, Header()] = None) -> None:
+    """Only cron-job.org (which knows CRON_TOKEN) may start a run."""
+    if not CRON_TOKEN or not secrets.compare_digest(authorization or "", f"Bearer {CRON_TOKEN}"):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Wrong cron token")
+
+
+@app.get("/notifications/public-key")
+def notifications_public_key() -> dict[str, str]:
+    """The VAPID public key the notify page subscribes with (public by design)."""
+    if not VAPID_PUBLIC_KEY:
+        raise HTTPException(status_code=503, detail="Notifications are not set up")
+    return {"key": VAPID_PUBLIC_KEY}
+
+
+@app.get("/notifications", response_model=NotificationStatus)
+def notification_status(session: SessionDep, owner: OwnerDep) -> NotificationStatus:
+    devices = session.exec(select(PushDevice).where(PushDevice.owner == owner)).all()
+    return NotificationStatus(devices=len(devices))
+
+
+@app.post("/notifications/link")
+def notification_link(session: SessionDep, owner: OwnerDep) -> dict[str, str | int]:
+    """A fresh code for this user, good for 15 minutes (and for several phones)."""
+    now = utcnow()
+    for old in session.exec(select(LinkCode).where(col(LinkCode.expires_at) < now)).all():
+        session.delete(old)
+    code = "".join(secrets.choice(CODE_LETTERS) for _ in range(6))
+    session.add(LinkCode(code=code, owner=owner, expires_at=now + CODE_LIFETIME))
+    session.commit()
+    return {"code": code, "expires_in": int(CODE_LIFETIME.total_seconds())}
+
+
+@app.post("/notifications/devices", status_code=status.HTTP_201_CREATED)
+def add_device(data: DeviceCreate, session: SessionDep) -> dict[str, str]:
+    """Called by the notify page with the code from the app. No sign-in: the code is the proof."""
+    link = session.get(LinkCode, data.code.strip().upper())
+    expires = link.expires_at if link else None
+    if expires is not None and expires.tzinfo is None:  # SQLite returns naive UTC
+        expires = expires.replace(tzinfo=utcnow().tzinfo)
+    if link is None or expires < utcnow():
+        raise HTTPException(
+            status_code=404, detail="This code is wrong or expired. Get a new one in the app."
+        )
+    sub = data.subscription
+    device = session.exec(select(PushDevice).where(PushDevice.endpoint == sub.endpoint)).first()
+    if device is None:
+        device = PushDevice(endpoint=sub.endpoint, owner=link.owner, p256dh="", auth="")
+    device.owner, device.p256dh, device.auth = link.owner, sub.keys.p256dh, sub.keys.auth
+    save(session, device)
+    return {"status": "on"}
+
+
+@app.delete("/notifications/devices")
+def remove_devices(session: SessionDep, owner: OwnerDep) -> dict[str, int]:
+    """Turn notifications off on every phone of this user."""
+    devices = session.exec(select(PushDevice).where(PushDevice.owner == owner)).all()
+    for device in devices:
+        session.delete(device)
+    session.commit()
+    return {"removed": len(devices)}
+
+
+def someone(person: Person) -> Someone:
+    best = max(person.gifts, key=lambda g: STATUS_ORDER.get(g.status, 0), default=None)
+    return Someone(
+        id=person.id,
+        name=person.name,
+        birthday=person.birthday,
+        gift_title=best.title if best else None,
+        gift_status=best.status if best else None,
+    )
+
+
+@app.post("/notifications/run", dependencies=[Depends(check_cron_token)])
+def run_notifications(session: SessionDep, today: IsraelTodayDep, send: SenderDep) -> dict:
+    """Send today's notifications to every user with a phone. Safe to call twice a day."""
+    sent = failed = removed = 0
+    owners = sorted(set(session.exec(select(PushDevice.owner)).all()))
+    for owner in owners:
+        people = session.exec(
+            select(Person).where(Person.owner == owner, col(Person.birthday).is_not(None))
+        ).all()
+        already = set(session.exec(select(SentNotice.key).where(SentNotice.owner == owner)).all())
+        notices = [
+            n for n in notices_for([someone(p) for p in people], today) if n.key not in already
+        ]
+        if not notices:
+            continue
+        devices = session.exec(select(PushDevice).where(PushDevice.owner == owner)).all()
+        for notice in notices:
+            delivered = False
+            for device in devices:
+                if device.id is None:  # removed earlier in this run
+                    continue
+                try:
+                    send(device, notice)
+                    delivered = True
+                    sent += 1
+                except PushGone:
+                    session.delete(device)
+                    session.flush()
+                    device.id = None
+                    removed += 1
+                except Exception:  # one bad phone must not stop the others
+                    failed += 1
+            if delivered:
+                session.add(SentNotice(owner=owner, key=notice.key))
+        session.commit()
+    return {
+        "day": today.isoformat(),
+        "users": len(owners),
+        "sent": sent,
+        "failed": failed,
+        "removed": removed,
+    }

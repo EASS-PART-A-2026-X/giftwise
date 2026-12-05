@@ -181,3 +181,21 @@ def update_gift(user: str, gift_id: int, changes: dict) -> Gift:
 
 def delete_gift(user: str, gift_id: int) -> None:
     _request("DELETE", f"/gifts/{gift_id}", user)
+
+
+# ---------- phone notifications ----------
+
+
+def notification_devices(user: str) -> int:
+    """How many phones get this user's birthday notifications."""
+    return _json(_request("GET", "/notifications", user))["devices"]
+
+
+def notification_code(user: str) -> str:
+    """A short code (15 minutes) the notify page uses to link a phone to this user."""
+    return _json(_request("POST", "/notifications/link", user))["code"]
+
+
+def notifications_off(user: str) -> int:
+    """Stop notifications on every phone of this user. Returns how many were removed."""
+    return _json(_request("DELETE", "/notifications/devices", user))["removed"]

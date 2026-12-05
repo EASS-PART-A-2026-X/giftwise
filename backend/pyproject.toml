@@ -6,7 +6,9 @@ requires-python = ">=3.14"
 dependencies = [
     "fastapi[standard]>=0.162.0",
     "psycopg[binary]>=3.2",
+    "pywebpush>=2.5.0",
     "sqlmodel>=0.0.48",
+    "tzdata>=2026.6",
 ]
 
 [dependency-groups]

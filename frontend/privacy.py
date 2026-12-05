@@ -1,6 +1,6 @@
 """The privacy policy, shown at ?page=privacy (Google sign-in needs a public link to it)."""
 
-UPDATED = "28 November 2026"
+UPDATED = "5 December 2026"
 CONTACT = "danielingerman1928@gmail.com"
 
 POLICY = f"""
@@ -19,6 +19,12 @@ gift ideas for the people in your life.
 - **What you type in:** the people you add (name, relationship, birthday, interests,
   things they dislike, budget, notes) and their gifts (title, price, status, reaction).
 
+- **If you turn on phone notifications:** for each phone, the push address your phone's
+  browser gives us (a long web address plus two encryption keys). It holds no name, email
+  or phone number. We use it only to send that phone your birthday reminders (on Sundays,
+  on the 1st of the month and the day before a birthday), and we remember which reminders
+  were already sent so you never get one twice.
+
 ### What we do with it
 
 Only show it back to you. We do not sell it, share it with anyone, or use it for ads.
@@ -35,9 +41,11 @@ The app runs on Streamlit Community Cloud and the data on Render (servers in the
 ### Deleting your data
 
 - **One person:** open them in People and click "Delete person". Their gifts go with them.
+- **Phone notifications:** in Calendar, click "Turn off on all my phones". You can also
+  block notifications for GiftWise in your phone's settings.
 - **Everything:** click "Delete my data" at the bottom of any page and type DELETE. All
-  your people and gifts are deleted at once, for good, and you are signed out. Nothing of
-  yours is left with us.
+  your people, gifts and phone notifications are deleted at once, for good, and you are
+  signed out. Nothing of yours is left with us.
 
 For any question, email {CONTACT}.
 """

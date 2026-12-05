@@ -19,7 +19,7 @@ from pydantic import (
     StringConstraints,
     model_validator,
 )
-from sqlalchemy import JSON, Column
+from sqlalchemy import JSON, Column, UniqueConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
 MAX_MONEY = 100_000  # shekels
@@ -254,3 +254,71 @@ class GiftRead(SQLModel):
     reaction: Reaction | None
     created_at: datetime
     updated_at: datetime
+
+
+# ---------- phone notifications ----------
+
+
+class PushDevice(SQLModel, table=True):
+    """A phone or browser that agreed to receive notifications (Web Push).
+
+    `endpoint`, `p256dh` and `auth` come from the browser's push service: an address to
+    send to and the keys to encrypt with. No name, email or phone number.
+    """
+
+    id: int | None = Field(default=None, primary_key=True)
+    owner: str = Field(index=True, max_length=255)
+    endpoint: str = Field(unique=True, max_length=1000)
+    p256dh: str = Field(max_length=200)
+    auth: str = Field(max_length=100)
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class LinkCode(SQLModel, table=True):
+    """A short code that ties a phone to the signed-in user for 15 minutes.
+
+    The app asks for one; the landing page's notify page sends it with the phone's push
+    address. The code proves who the phone belongs to without the phone signing in.
+    """
+
+    code: str = Field(primary_key=True, max_length=12)
+    owner: str = Field(index=True, max_length=255)
+    expires_at: datetime
+
+
+class SentNotice(SQLModel, table=True):
+    """A notification already sent to a user, so a second daily run never repeats it."""
+
+    __table_args__ = (UniqueConstraint("owner", "key"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    owner: str = Field(index=True, max_length=255)
+    key: str = Field(max_length=120)
+    sent_at: datetime = Field(default_factory=utcnow)
+
+
+class PushKeys(SQLModel):
+    p256dh: str = Field(min_length=1, max_length=200)
+    auth: str = Field(min_length=1, max_length=100)
+
+
+def _https(value: str) -> str:
+    if not value.startswith("https://"):
+        raise ValueError("must be an https:// address")
+    return value  # kept exactly as the push service gave it
+
+
+class PushSubscription(SQLModel):
+    """What the browser's pushManager.subscribe() returns (its JSON form)."""
+
+    endpoint: Annotated[str, Field(max_length=1000), AfterValidator(_https)]
+    keys: PushKeys
+
+
+class DeviceCreate(SQLModel):
+    code: str = Field(min_length=4, max_length=12)
+    subscription: PushSubscription
+
+
+class NotificationStatus(SQLModel):
+    devices: int

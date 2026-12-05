@@ -177,6 +177,14 @@ data.
 | `undone` | Undo is clicked | `kind` (what was undone) |
 | `data_deleted` | a user deletes all their data | `people` (count) |
 
+## Phone notifications
+
+In Calendar, "🔔 Phone notifications" links a phone (Android, or iPhone from the Home Screen)
+to the user's list. GiftWise then sends a notification every Sunday (birthdays this week), on the
+1st of the month (birthdays this month) and the day before each birthday (with how the gift is
+going). Set-up and how it works: "Phone notifications" in
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ## Sign-in
 
 Each user signs in with Google and sees only their own people and gifts.
@@ -318,7 +326,18 @@ backend has `API_TOKEN` set, it also needs `Authorization: Bearer <API_TOKEN>` (
 | GET | `/gifts/{id}` | 200 | 404, 422 |
 | PATCH | `/gifts/{id}` | 200 | 404, 422 |
 | DELETE | `/gifts/{id}` | 204 | 404, 422 |
-| DELETE | `/me`: all of this user's people and gifts, answers `{"deleted_people": n}` | 200 | 422 |
+| DELETE | `/me`: all of this user's people, gifts and phones, answers `{"deleted_people": n}` | 200 | 422 |
+| GET | `/notifications`: how many phones get this user's notifications | 200 | 422 |
+| POST | `/notifications/link`: a 6-letter code for the notify page, good for 15 minutes | 200 | 422 |
+| DELETE | `/notifications/devices`: turn notifications off on all of this user's phones | 200 | 422 |
+
+Used by the landing page's notify page and by cron-job.org (no `X-User`, no `API_TOKEN`):
+
+| Method | Path | Success | Errors |
+| --- | --- | --- | --- |
+| GET | `/notifications/public-key`: the VAPID public key | 200 | 503 (not set up) |
+| POST | `/notifications/devices` `{"code", "subscription"}`: link this phone | 201 | 404 (wrong or expired code), 422 |
+| POST | `/notifications/run` with `Authorization: Bearer <CRON_TOKEN>`: send today's notifications | 200 | 401 |
 
 Examples:
 
