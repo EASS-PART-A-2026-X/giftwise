@@ -751,18 +751,17 @@ elif page == "add":
 
 # ---------- footer: privacy, and deleting all of one's data ----------
 
-st.html('<div class="gw-footer-line"></div>')
-privacy_col, delete_col = st.columns([3, 1], vertical_alignment="center")
-privacy_col.markdown(
-    f"[About GiftWise]({LANDING_FROM_APP}) · [Gift guide]({GUIDE_FROM_APP}) · "
-    "[Privacy policy](/?page=privacy)"
-)
-delete_col.button(
-    "Delete my data",
-    key="delete-my-data",
-    type="tertiary",
-    on_click=lambda: st.session_state.update(confirm_delete=True),
-)
+with st.container(key="footer"):
+    st.markdown(
+        f"[🎄 About GiftWise]({LANDING_FROM_APP}) · [🎁 Gift guide]({GUIDE_FROM_APP}) · "
+        "[🔒 Privacy policy](/?page=privacy)"
+    )
+    st.button(
+        "Delete my data",
+        key="delete-my-data",
+        type="tertiary",
+        on_click=lambda: st.session_state.update(confirm_delete=True),
+    )
 if st.session_state.get("confirm_delete"):
     with st.container(key="confirm-delete-box", border=True):
         st.markdown("**Delete all my data?**")

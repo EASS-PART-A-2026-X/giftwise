@@ -654,6 +654,45 @@ html, body { overflow-x: hidden; overscroll-behavior: none; }
     img, video, iframe { max-width: 100%; }
 }
 
+/* ---------- footer: a small "gift tag" with the links, clear of the tab bar ---------- */
+.st-key-footer {
+    margin-top: 32px; padding: 22px 14px 8px; gap: 4px !important; position: relative;
+    background: #FBF6EA; border: 1.5px dashed #D3C3A5; border-radius: 18px; text-align: center;
+}
+.st-key-footer::before {  /* a little sprig on the tag's edge */
+    content: "✦ GIFTWISE ✦"; position: absolute; top: -10px; left: 50%;
+    transform: translateX(-50%); padding: 0 10px; background: #F7F1E3;
+    font: 500 11px "DM Mono", ui-monospace, monospace; letter-spacing: 3px; color: #8E2B22;
+}
+.st-key-footer [data-testid="stMarkdownContainer"] p {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    font-size: 0 !important; margin: 0;  /* hides the " · " between the links */
+}
+.st-key-footer [data-testid="stMarkdownContainer"] a {
+    font: 500 12px "DM Mono", ui-monospace, monospace; letter-spacing: 1px;
+    text-transform: uppercase; text-decoration: none; color: #2A1D14 !important;
+    padding: 8px 14px; border-radius: 999px; background: #fff;
+    border: 1px solid #D3C3A5; box-shadow: 0 2px 0 #D3C3A5;
+    transition: transform .15s, color .15s, border-color .15s;
+}
+.st-key-footer [data-testid="stMarkdownContainer"] a:hover {
+    color: #8E2B22 !important; border-color: #8E2B22; transform: translateY(-1px);
+}
+.st-key-footer .st-key-delete-my-data,
+.st-key-footer .st-key-delete-my-data > div { justify-content: center !important; }
+.st-key-footer .st-key-delete-my-data button p {
+    font-size: 12px !important; color: #9a8a74 !important; text-decoration: underline;
+}
+.gw-footer-line { display: none; }
+@media (max-width: 640px) {
+    /* room under the last thing on the page for the tab bar, the + button and the iPhone's bar */
+    [data-testid="stMain"] [data-testid="stMainBlockContainer"] {
+        padding-bottom: calc(9.5rem + env(safe-area-inset-bottom)) !important;
+        height: auto !important; flex: 0 0 auto !important;  /* grow with the page, padding too */
+    }
+    .st-key-footer [data-testid="stMarkdownContainer"] a { padding: 9px 12px; font-size: 11px; }
+}
+
 /* ---------- the sign-in screen ---------- */
 .gw-signin { padding: 8px 0 18px; }
 .gw-si-brand {
