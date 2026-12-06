@@ -317,7 +317,7 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px">
     <div class="steps" role="tablist" aria-label="How GiftWise works" id="steps"></div>
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:20px">
-      <span class="mono" style="font-size:12px;color:var(--muted)">AI gift ideas · coming soon</span>
+      <span class="mono" style="font-size:12px;color:var(--muted)">AI gift ideas · in the app now</span>
       <button id="pauseStory" aria-pressed="false" style="min-height:44px;display:flex;align-items:center;gap:8px;background:none;border:0;color:var(--ink);font:14px var(--sans);cursor:pointer">Pause story</button>
     </div>
   </div>
@@ -344,10 +344,10 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
   <div class="wrap">
     <p class="mono" style="margin:0;color:var(--muted)">02 · Connect &amp; create</p>
     <h2 class="display reveal" style="font-size:clamp(52px,6vw,88px);margin-top:12px">Hints in. <span class="it" style="color:var(--red)">Gift tags out.</span></h2>
-    <p style="margin:18px 0 0;font-size:18px;line-height:1.55;max-width:600px;color:#4A3B2C">Soon GiftWise will read the hints, the budget and last year's gift, and suggest ideas you can explain. Here is the idea, with examples. Pick someone, or tap a name on the board:</p>
+    <p style="margin:18px 0 0;font-size:18px;line-height:1.55;max-width:600px;color:#4A3B2C">GiftWise reads the hints, the budget and how they liked last year's gift, and suggests ideas you can explain. Here is what that looks like. Pick someone, or tap a name on the board:</p>
     <div class="chips" id="whoChips" role="group" aria-label="Choose a person"></div>
     <div class="tags" id="tagList" aria-live="polite"></div>
-    <p class="mono" style="margin:28px 0 0;text-align:center;font-size:12px;color:var(--muted)">Example ideas · AI suggestions arrive in the next version</p>
+    <p class="mono" style="margin:28px 0 0;text-align:center;font-size:12px;color:var(--muted)">Example ideas · in the app, ✨ Suggest gifts writes them for your own people</p>
   </div>
 </section>
 
@@ -500,8 +500,8 @@ footer{padding:24px var(--pad);display:flex;flex-wrap:wrap;justify-content:space
   // ---------- how it works ----------
   var steps = [
     { num: "01", label: "Remember", kicker: "From something they said to something you keep.", l1: "Every hint.", l2: "Kept.", body: "Add the people you love: their birthday, what they like, what to avoid. Jot down a hint the moment you hear it.", note: "Only you see your list. Delete it all, any time, from the bottom of any page.", caption: "One person. Everything you know." },
-    { num: "02", label: "Choose", kicker: "From the hints to the right gift.", l1: "More than", l2: "an idea.", body: "Save gift ideas for each person, with a price and a status, and see them against your budget. Coming soon: AI that turns their hints and last year's gift into ideas, each with a reason it fits.", note: "You decide. Every idea is yours to edit, keep or delete.", caption: "A reason for every gift." },
-    { num: "03", label: "Celebrate", kicker: "From the idea to the big day.", l1: "Wrapped", l2: "in time.", body: "A reminder a week before, in your own calendar. Mark it bought, then given, and note how they liked it for next year.", note: "Works with Google, Apple and Outlook calendars.", caption: "On time, every time." }
+    { num: "02", label: "Choose", kicker: "From the hints to the right gift.", l1: "More than", l2: "an idea.", body: "Save gift ideas for each person, with a price and a status, and see them against your budget. Or ask the AI: it turns their hints, your budget and last year's gift into ideas, each with a reason it fits.", note: "You decide. Every idea is yours to edit, keep or delete.", caption: "A reason for every gift." },
+    { num: "03", label: "Celebrate", kicker: "From the idea to the big day.", l1: "Wrapped", l2: "in time.", body: "A notification on your phone the day before, and a reminder a week before in your own calendar. Mark it bought, then given, and note how they liked it for next year.", note: "Works with Google, Apple and Outlook calendars, on Android and iPhone.", caption: "On time, every time." }
   ];
   var how = document.getElementById("how");
   var stepBox = document.getElementById("steps");
