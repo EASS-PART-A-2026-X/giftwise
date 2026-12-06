@@ -238,12 +238,12 @@ a[data-testid^="stBaseLinkButton"]:active { transform: scale(0.94); }
 .st-key-page button:nth-child(1)::after { content: "Home" / ""; }
 .st-key-page button:nth-child(2)::after { content: "People" / ""; }
 .st-key-page button:nth-child(3)::after { content: "Calendar" / ""; }
-.st-key-page button:nth-child(4)::after { content: "Ideas · soon" / ""; }
+.st-key-page button:nth-child(4)::after { content: "Ideas" / ""; }
 .st-key-page button:nth-child(5)::after { content: "Add a person" / ""; }
 .st-key-page button:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 
-/* ---------- the phone layout, on every screen: a bottom tab bar and a round + button ---------- */
+/* ---------- the phone layout, on every screen: a bottom tab bar with a round + ---------- */
 @media (max-width: 640px) {
     [data-testid="stMainBlockContainer"] {
         margin: 0.8rem 0.6rem 6.5rem !important;
@@ -276,19 +276,6 @@ a[data-testid^="stBaseLinkButton"]:active { transform: scale(0.94); }
         padding: 2px 0 0; font-size: 11px; font-weight: 600;
     }
     .st-key-page button:nth-child(4)::after { content: "Ideas" / ""; }
-    .st-key-page button:nth-child(5) { display: none; }  /* the + button does this */
-    .st-key-fab {
-        display: block; position: fixed; right: max(16px, calc(50vw - 352px));
-        bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 999991;
-    }
-    .st-key-fab button {
-        width: 58px !important; height: 58px; min-height: 58px; padding: 0 !important;
-        font-size: 30px !important; line-height: 1;
-        box-shadow: 0 8px 20px rgba(200, 16, 46, 0.45) !important;
-        color: #fff !important; border: none !important;
-        background: linear-gradient(180deg, #e3324a 0%, #c8102e 55%, #a90c26 100%) !important;
-    }
-    .st-key-fab button p { font-size: 30px !important; color: #fff !important; line-height: 1; }
     button[data-testid^="stBaseButton"], input, textarea, [data-baseweb="select"] > div {
         min-height: 44px;  /* Apple's minimum touch target */
     }
@@ -523,7 +510,7 @@ a[data-testid^="stBaseLinkButton"]:active { transform: scale(0.94); }
 }
 
 /* buttons: barn red that presses down, and paper with an ink edge */
-button[data-testid^="stBaseButton-primary"], .st-key-fab button[data-testid^="stBaseButton"] {
+button[data-testid^="stBaseButton-primary"] {
     background: #8E2B22 !important; border-radius: 10px !important;
     box-shadow: 0 5px 0 #5B1B15 !important;
 }
@@ -534,9 +521,6 @@ button[data-testid^="stBaseButton-secondary"], a[data-testid^="stBaseLinkButton"
     background: #FBF6EA !important; color: #2A1D14 !important; border-radius: 10px !important;
     border: 1.5px solid rgba(42, 29, 20, .35) !important;
     box-shadow: 0 3px 0 rgba(42, 29, 20, .18) !important;
-}
-.st-key-fab button[data-testid^="stBaseButton"] {
-    border-radius: 50% !important; color: #fff !important; border: none !important;
 }
 button[data-testid^="stBaseButton"]:focus-visible { outline-color: #D9A441 !important; }
 
@@ -713,6 +697,7 @@ html, body { overflow-x: hidden; overscroll-behavior: none; }
 }
 .st-key-footer .st-key-delete-my-data,
 .st-key-footer .st-key-delete-my-data > div { justify-content: center !important; }
+.st-key-footer .st-key-delete-my-data { margin-top: 26px; }  /* well away from the links */
 .st-key-footer .st-key-delete-my-data button p {
     font-size: 12px !important; color: #9a8a74 !important; text-decoration: underline;
 }
@@ -724,6 +709,30 @@ html, body { overflow-x: hidden; overscroll-behavior: none; }
         height: auto !important; flex: 0 0 auto !important;  /* grow with the page, padding too */
     }
     .st-key-footer [data-testid="stMarkdownContainer"] a { padding: 9px 12px; font-size: 11px; }
+}
+
+/* ---------- "+ Add a person": a round red button inside the tab bar, left of Home ---------- */
+@media all {
+    .st-key-page [role="radiogroup"] { align-items: center; }
+    .st-key-page button:nth-child(5) {
+        display: flex !important; order: -1; flex: none;
+        width: 46px !important; height: 46px !important; min-height: 46px !important;
+        margin-right: 14px; border-radius: 50% !important;
+        background: #8E2B22 !important; box-shadow: 0 3px 0 #5B1B15 !important;
+    }
+    .st-key-page button:nth-child(5)[aria-checked="true"] { background: #A33328 !important; }
+    .st-key-page button:nth-child(5)::before {
+        content: "+" / ""; color: #fff !important; font: 400 30px/1 "Archivo Black", sans-serif;
+        filter: none !important; opacity: 1 !important; letter-spacing: 0;
+    }
+    .st-key-page button:nth-child(5)::after { content: none; }
+}
+@media (max-width: 640px) {  /* a little smaller on a phone, so it sits inside the bar */
+    .st-key-page button:nth-child(5) {
+        width: 42px !important; height: 42px !important; min-height: 42px !important;
+        margin: 0 6px 0 4px;
+    }
+    .st-key-page button:nth-child(5)::before { font-size: 26px; }
 }
 
 /* ---------- the sign-in screen ---------- */

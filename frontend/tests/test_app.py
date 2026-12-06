@@ -340,7 +340,7 @@ def test_add_person_sends_exact_json(backend):
 
 def test_round_plus_button_opens_add_page(backend):
     at = start_app(backend)
-    at.button(key="fab").click().run()
+    navigate(at, "add")  # the + in the tab bar is the navigation's "Add a person"
     assert at.session_state["page"] == "add"
     assert at.text_input(key="add-name")
 

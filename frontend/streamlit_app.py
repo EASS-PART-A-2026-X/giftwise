@@ -560,8 +560,7 @@ page = (
     )
     or "home"
 )
-# The round "+" button: shown only on phones, bottom right, where the thumb is.
-st.button("+", key="fab", help="Add a person", on_click=go, args=("add",))
+# "Add a person" is the round + at the left of the tab bar (style.py).
 
 # ---------- Home ----------
 
