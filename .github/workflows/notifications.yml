@@ -1,0 +1,27 @@
+# Sends the day's phone notifications, as a backup to the cron-job.org job (both may run:
+# the backend never sends the same notification twice). 07:05 UTC = 09:05 in Israel in
+# winter, 10:05 in summer; GitHub may start a scheduled run some minutes late.
+name: Daily notifications
+
+on:
+  schedule:
+    - cron: "5 7 * * *"
+  workflow_dispatch:  # a "Run workflow" button, to try it by hand
+
+jobs:
+  run:
+    # Runs in the deni-ing mirror only, so the course repository does not run it twice.
+    if: github.repository == 'deni-ing/giftwise'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wake the backend (free hosting may be asleep)
+        run: curl -fsS --retry 3 --retry-delay 10 --max-time 90 https://giftwise-api-sd3e.onrender.com/health
+      - name: Send today's notifications
+        env:
+          CRON_TOKEN: ${{ secrets.CRON_TOKEN }}
+        run: |
+          test -n "$CRON_TOKEN" || { echo "Add the CRON_TOKEN secret (Settings > Secrets > Actions)"; exit 1; }
+          curl -fsS --retry 2 --retry-delay 15 --max-time 60 -X POST \
+            -H "Authorization: Bearer $CRON_TOKEN" \
+            https://giftwise-api-sd3e.onrender.com/notifications/run

@@ -199,8 +199,10 @@ def save[T: SQLModel](session: Session, obj: T) -> T:
 # ---------- health ----------
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health() -> dict[str, str]:
+    """Also answers HEAD (no body): the keep-awake ping uses it, so a large page from the
+    host (e.g. while it wakes the server) can never fail the ping as "output too large"."""
     return {"status": "ok"}
 
 

@@ -179,3 +179,9 @@ def test_missing_person_returns_404(client, method, kwargs):
 @pytest.mark.parametrize("bad_id", ["0", "-1", "abc", str(2**63)])
 def test_invalid_id_is_422(client, bad_id):
     assert client.get(f"/people/{bad_id}").status_code == 422
+
+
+def test_health_answers_head_without_a_body(client):
+    response = client.head("/health")
+    assert response.status_code == 200
+    assert response.content == b""
