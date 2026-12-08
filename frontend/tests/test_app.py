@@ -851,3 +851,25 @@ def test_today_is_the_users_day_not_the_servers(monkeypatch):
     assert insights.today_in(None) == date(2026, 12, 6)  # the default is Israel
     assert insights.today_in("America/New_York") == date(2026, 12, 5)
     assert insights.today_in("Not/AZone") == date(2026, 12, 6)
+
+
+def test_a_sleeping_server_is_waited_for_once(backend):
+    asleep = {"calls": 0}
+
+    def wake(request):
+        asleep["calls"] += 1
+        if asleep["calls"] == 1:
+            raise httpx.ReadTimeout("still waking up", request=request)
+        return httpx.Response(200, json={"people": [NOA], "upcoming": [], "gifts": []})
+
+    route = backend.get("/home").mock(side_effect=wake)
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert not at.exception and not at.error  # no "took too long" message
+    assert route.call_count == 2
+    assert route.calls.last.request.extensions["timeout"]["read"] == 75.0
+
+
+def test_a_server_that_never_wakes_still_explains(backend):
+    backend.get("/home").mock(side_effect=httpx.ReadTimeout("asleep"))
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert "took too long" in at.error[0].value

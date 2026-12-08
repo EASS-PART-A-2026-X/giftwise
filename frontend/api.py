@@ -17,6 +17,9 @@ import httpx
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
 API_TOKEN = os.getenv("API_TOKEN", "")  # proves to the backend that this is our frontend
 TIMEOUT = httpx.Timeout(10.0, connect=2.0)
+# A sleeping free server (Render) needs up to a minute to wake; the app's first load
+# waits this long once, after an ordinary attempt timed out.
+WAKE_TIMEOUT = httpx.Timeout(75.0, connect=15.0)
 NOT_SENT = (httpx.ConnectError, httpx.ConnectTimeout, httpx.UnsupportedProtocol)
 
 # Speed: one connection pool for all calls (no new TLS handshake per call), and the page's
@@ -168,7 +171,9 @@ def _json(response: httpx.Response) -> Any:
         ) from exc
 
 
-def _cached_json(user: str, path: str, params: dict | None = None) -> Any:
+def _cached_json(
+    user: str, path: str, params: dict | None = None, timeout: httpx.Timeout = TIMEOUT
+) -> Any:
     """GET, or this user's copy from the last minute if they changed nothing since."""
     key = (user, path, tuple(sorted((params or {}).items())))
     with _lock:
@@ -176,7 +181,7 @@ def _cached_json(user: str, path: str, params: dict | None = None) -> Any:
         kept = _cache.get(key)
     if kept and kept[0] == changes and time.monotonic() - kept[1] < CACHE_SECONDS:
         return copy.deepcopy(kept[2])
-    data = _json(_request("GET", path, user, params=params))
+    data = _json(_request("GET", path, user, params=params, timeout=timeout))
     with _lock:
         _cache[key] = (changes, time.monotonic(), data)
     return copy.deepcopy(data)
@@ -227,11 +232,15 @@ class Home(TypedDict):
     gifts: list[Gift]
 
 
-def load_home(user: str, days: int = 30, tz: str | None = None) -> Home:
+def load_home(
+    user: str, days: int = 30, tz: str | None = None, timeout: httpx.Timeout = TIMEOUT
+) -> Home:
     """People, upcoming birthdays and gifts in one round trip (an older backend: three).
-    `tz`: the user's time zone, so "today" is their day, not the server's."""
+    `tz`: the user's time zone, so "today" is their day, not the server's.
+    `timeout`: WAKE_TIMEOUT when the server may be asleep."""
+    params = {"days": days, **({"tz": tz} if tz else {})}
     try:
-        return _cached_json(user, "/home", {"days": days, **({"tz": tz} if tz else {})})
+        return _cached_json(user, "/home", params, timeout)
     except BackendError as exc:
         if exc.status != 404:
             raise

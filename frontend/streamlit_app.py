@@ -502,18 +502,31 @@ elif feedback:
 
 # ---------- load everything the page shows ----------
 
+
+def load_home() -> api.Home:
+    """One round trip for the whole page; "today" is the user's day (their time zone).
+    If the server does not answer in 10 s it is probably asleep (free hosting sleeps when
+    nobody visits): wait for it once, up to a minute, instead of showing an error."""
+    try:
+        with st.spinner("Loading your people and gifts..."):
+            return api.load_home(uid, UPCOMING_DAYS, st.context.timezone)
+    except (api.BackendNoAnswer, api.BackendUnavailable):
+        with st.spinner("Waking up the server. This can take up to a minute..."):
+            home = api.load_home(uid, UPCOMING_DAYS, st.context.timezone, api.WAKE_TIMEOUT)
+        track("server_woken")
+        return home
+
+
 load_started = datetime.now()
 try:
-    with st.spinner("Loading your people and gifts..."):
-        # one round trip for the whole page; "today" is the user's day (their time zone)
-        home = api.load_home(uid, UPCOMING_DAYS, st.context.timezone)
-        people, upcoming = home["people"], home["upcoming"]
-        gifts: dict[int, list[api.Gift]] = {p["id"]: [] for p in people}
-        for gift in home["gifts"]:  # newest first, like each person's page
-            gifts.setdefault(gift["person_id"], []).append(gift)
+    home = load_home()
 except api.BackendError as exc:
     show_error(exc)
     st.stop()  # nothing else on this page works without the backend
+people, upcoming = home["people"], home["upcoming"]
+gifts: dict[int, list[api.Gift]] = {p["id"]: [] for p in people}
+for gift in home["gifts"]:  # newest first, like each person's page
+    gifts.setdefault(gift["person_id"], []).append(gift)
 load_ms = elapsed_ms(load_started)
 if not st.session_state.get("load_timed") or load_ms > SLOW_MS:
     # the first load of a visit (often a cold server) and every slow one; no personal data
