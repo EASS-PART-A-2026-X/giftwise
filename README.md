@@ -67,7 +67,8 @@ Only the backend reads and writes the database. The frontend only calls the back
 
 - `.github/workflows/ci.yml`: CI on every push: lint and tests for each service, then all three
   started with Docker Compose, AI ideas asked through the backend, and the AI stopped to check
-  the failure path. `.github/workflows/keep-awake.yml` keeps the deployed app awake.
+  the failure path. `.github/workflows/keep-awake.yml` keeps the deployed app awake, and
+  `.github/workflows/notifications.yml` sends the daily phone notifications (a backup to cron-job.org).
 - `compose.yaml`, `.env.example`: the three services on one network; every setting with its default
 - `docs/DEPLOYMENT.md` (the live site), `docs/RUNBOOK.md` (run, check, recover)
 
@@ -346,7 +347,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `159 passed`, `All checks passed!` and `... files already formatted`. Each test uses its
+Expected: `160 passed`, `All checks passed!` and `... files already formatted`. Each test uses its
 own temporary SQLite file and needs no running server. To run the same tests on PostgreSQL, set
 `TEST_DATABASE_URL` to an empty database (every test drops the tables first). `tests/test_persistence.py` checks that
 data survives a restart; `tests/test_birthdays.py` pins "today" to a fixed date so results never
@@ -379,7 +380,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `79 passed`, `All checks passed!` and `... files already formatted`. These need no running
+Expected: `81 passed`, `All checks passed!` and `... files already formatted`. These need no running
 server: `tests/test_app.py` runs the page with Streamlit's `AppTest` and fakes the backend with
 `respx`, checking the exact JSON each form sends, every error message, navigation and Undo.
 `tests/test_helpers.py` checks the money sums, the calendar file and the sample data.
@@ -487,7 +488,8 @@ freezes the clock at 22:42 UTC on 5 December and expects 6 December in Israel.
 ## Known limitations
 
 - Free hosting: after a quiet time, the first request waits up to a minute while Render wakes the
-  backend (at night) or the AI service.
+  backend (at night) or the AI service. The app then shows "Waking up the server…" and waits
+  once, up to 75 s, instead of an error.
 - Gemini's free plan has daily and per-minute quotas and may use what is sent to improve Google's
   products (the privacy policy says so; GiftWise sends no names). A temporary provider overload
   shows "The AI helper is not available right now".

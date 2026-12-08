@@ -147,7 +147,7 @@ Two parts fall asleep on the free plans, and each has its own alarm clock:
 The landing page (a static site) and Neon (wakes in about a second) need nothing.
 
 Setting up cron-job.org: sign up, Create cronjob, URL
-`https://giftwise-api-sd3e.onrender.com/health`, every 10 minutes **from 07:00 to 23:59 Israel
+`https://giftwise-api-sd3e.onrender.com/health` (it also answers `HEAD`, with no body), every 10 minutes **from 07:00 to 23:59 Israel
 time** (Custom schedule: hours 7–23), save. Its history should show `200 OK`.
 
 Why not all night: Render gives 750 free hours per workspace per month, shared by all its free
@@ -196,6 +196,15 @@ Set it up once:
    `Authorization` = `Bearer <CRON_TOKEN>`, timeout 30 seconds or more (the 10-minute
    `/health` job keeps the backend awake). The history should show `200 OK` and a body like
    `{"day": "...", "users": 1, "sent": 0, ...}`.
+
+A backup runs the same call: `.github/workflows/notifications.yml` (GitHub Actions, in the
+`deni-ing` mirror only) at 07:05 UTC every day, with the repository secret `CRON_TOKEN` (the
+same value as on Render; GitHub → Settings → Secrets and variables → Actions). It wakes the
+backend first. Both may run on the same day: the backend never sends a notification twice.
+Why a backup: on 7–8 December 2026 every scheduled cron-job.org run failed with "output too
+large" although a test run of the same URL returned 200 with 15 bytes, and cron-job.org then
+disabled the keep-awake job. Check its History now and then; its settings can email you when a
+job fails or is disabled.
 
 Changing the VAPID keys turns off every linked phone: each one has to be linked again.
 
