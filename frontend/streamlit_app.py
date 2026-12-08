@@ -510,7 +510,7 @@ def load_home() -> api.Home:
     try:
         with st.spinner("Loading your people and gifts..."):
             return api.load_home(uid, UPCOMING_DAYS, st.context.timezone)
-    except (api.BackendNoAnswer, api.BackendUnavailable):
+    except api.BackendNoAnswer, api.BackendUnavailable:
         with st.spinner("Waking up the server. This can take up to a minute..."):
             home = api.load_home(uid, UPCOMING_DAYS, st.context.timezone, api.WAKE_TIMEOUT)
         track("server_woken")
