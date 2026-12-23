@@ -1,17 +1,91 @@
 # GiftWise
 
-GiftWise remembers the people who matter to you, shows whose birthday is coming up, and keeps
-track of gift ideas so you never scramble at the last minute or give the same present twice.
+**The right gift, for the right person, right on time.** Add the people you care about, and
+GiftWise counts down to every birthday, suggests gift ideas that fit each person, keeps the ones
+you like, and reminds your phone before the day comes.
 
-EASS course product (Class X, HIT, 2026–2027). It grows in three stages:
+<p align="center">
+  <a href="https://giftwise-uy37.onrender.com"><img src="docs/images/hero.jpg" alt="The GiftWise landing page: Nobody forgets a birthday on purpose." width="100%"></a>
+</p>
+
+<p align="center">
+  <b><a href="https://giftwise.streamlit.app/?embed=true&intro=seen">🎁 Open the app</a></b> ·
+  <a href="https://youtu.be/jKGjN0SK2-k">Demo video</a> ·
+  <a href="#run-locally">Run</a> ·
+  <a href="#test">Test</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#ai-gift-ideas">AI gift ideas</a> ·
+  <a href="#known-limitations">Limitations</a> ·
+  <a href="docs/RUNBOOK.md">Runbook</a>
+</p>
+
+**Purpose:** birthdays always caught me at the last minute, and then I bought whatever was
+closest. GiftWise remembers the dates for me, and helps me choose something that really fits
+the person, within my budget.
+
+**Operational principle:** after a user adds a person with a birthday, that person is on the
+board with a countdown; when the user asks for ideas and saves one, it is still on that person's
+list next time, and the day before the birthday the user's phone gets a reminder.
+
+## Remember, choose, celebrate
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/images/step-remember.jpg" alt="The Add a person form, with the birthday picker open"></td>
+    <td width="33%"><img src="docs/images/step-choose.jpg" alt="Gift ideas by AI for Maya, each with a price and a Save button"></td>
+    <td width="33%"><img src="docs/images/step-remind.jpg" alt="The Home board: Maya's birthday is in 2 days"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>1. Remember.</b> Press the red <b>+</b> and add a person: their birthday, what they love, what to avoid, and a budget.</td>
+    <td valign="top"><b>2. Choose.</b> On <b>Ideas</b>, press <b>Suggest gifts</b>. The AI proposes 3 to 5 ideas that fit; <b>Save to their list</b> keeps the one you like, and <b>Find it</b> searches the shops.</td>
+    <td valign="top"><b>3. Celebrate.</b> The board counts down to the next birthday. Turn on phone reminders, or add every birthday to your own calendar.</td>
+  </tr>
+</table>
+
+New here? On an empty list, **try it with sample people** adds three made-up people in one click. Everything else is
+under [Phone notifications](#phone-notifications), [Sign-in](#sign-in) and [API](#api).
+
+**User stories**
+
+1. As a user, I can add the people I care about with their birthday, interests and budget, so
+   that GiftWise counts down to every birthday for me.
+2. As a user, I can ask for gift ideas for one person and save the one I like, so that I don't
+   start from zero and never give the same gift twice.
+3. As a user, I can get a reminder on my phone before a birthday, so that I never remember too late.
+4. As a user, I sign in and see only my own people and gifts, so that nobody else sees or changes them.
+
+EASS course product (Class X, HIT, 2026–2027). It grew in three stages:
 
 | Stage | Scope | Status |
 | --- | --- | --- |
 | EX1 | Backend: FastAPI + Pydantic + SQLite, tests, Docker | ✅ |
 | EX2 | Browser frontend (Streamlit) | ✅ |
-| EX3 | AI service (Pydantic AI) for gift ideas, Docker Compose, CI, evaluation, runbook | ✅ built; demo video, release tag and AI-use note before 11 Jan 2027 (see [EX3 submission](#ex3-submission)) |
+| EX3 | AI service (Pydantic AI) for gift ideas, Docker Compose, CI, evaluation, runbook | ✅ built, [demo video](https://youtu.be/jKGjN0SK2-k); release tag and AI-use note before 11 Jan 2027 (see [EX3 submission](#ex3-submission)) |
 
-## Architecture
+<a id="architecture"></a>
+
+## How it works
+
+<p align="center">
+  <img src="docs/images/architecture.svg" alt="Browser to Streamlit frontend to FastAPI backend to the Pydantic AI service; only the backend uses the Postgres database; the AI service asks a model" width="100%">
+</p>
+
+Three services, each with its own dependencies, tests and Dockerfile. **Only the backend** reads
+and writes the database and calls the AI service. The frontend never calls the AI service, and
+the AI service never opens the database: it only proposes ideas, and the backend checks them
+before the user can save one.
+
+**The AI service** has one job: turning a person's profile into gift ideas.
+
+| `POST /suggest` | |
+| --- | --- |
+| Input | A profile: relationship, age, occasion, interests, dislikes, budget (₪), past gifts and how they were liked, and how many ideas (3 to 5). **Never** a name, birthday, notes or email |
+| Output | `200` with 3 to 5 ideas, each with a title, why it fits, a typical price (₪) and words to search a shop for |
+| Checked in code | Over budget, touches a dislike, repeats a past gift, two ideas with the same title, the wrong number of ideas: the model is told what is wrong and tries again (up to 2 times) |
+| Errors | `422` bad input · `502` the answer is still wrong · `429` usage limit · `503` model busy · `504` no answer in 40 s · `500` misconfigured |
+| Limits | 4 model requests and 40,000 tokens per call; the backend allows each user 10 calls a day |
+
+Where things are:
 
 ```
 browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (FastAPI + Pydantic) ──▶ SQLite file (local) / PostgreSQL (deployed)
@@ -19,10 +93,6 @@ browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (
    │                                                   └──HTTP──▶ ai-service :8001 (FastAPI + Pydantic AI) ──▶ the model
    └──▶ landing page (static HTML) ──links──▶ the app
 ```
-
-Three application services. Only the backend reads and writes the database. The frontend never
-calls the ai-service; the ai-service never opens the database: it only proposes gift ideas,
-and the backend validates them before the user can save one.
 
 - `backend/app/models.py`: data models and validation rules (Pydantic / SQLModel)
 - `backend/app/db.py`: database engine and one session per request
@@ -588,7 +658,7 @@ DM Mono, Instrument Serif and Inter.
 | AI evaluation dataset and results | `ai-service/evals/`; results table under [AI gift ideas](#ai-gift-ideas) |
 | Runbook | [docs/RUNBOOK.md](docs/RUNBOOK.md) |
 | Release | tag `v1.0.0` on the submitted commit (`git tag v1.0.0 && git push origin v1.0.0`) |
-| Recorded demo (English, about 5 minutes) | link: *to be added* |
+| Recorded demo (English, 1:43) | [youtu.be/jKGjN0SK2-k](https://youtu.be/jKGjN0SK2-k) |
 | AI-use note | below, written by the student |
 | Open-source evidence | table below |
 
