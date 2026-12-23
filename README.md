@@ -5,7 +5,7 @@ GiftWise counts down to every birthday, suggests gift ideas that fit each person
 you like, and reminds your phone before the day comes.
 
 <p align="center">
-  <a href="https://giftwise-uy37.onrender.com"><img src="docs/images/hero.jpg" alt="The GiftWise landing page: Nobody forgets a birthday on purpose." width="100%"></a>
+  <a href="https://giftwise-uy37.onrender.com"><img src="docs/images/hero.webp" alt="The GiftWise landing page: Nobody forgets a birthday on purpose." width="100%"></a>
 </p>
 
 <p align="center">
@@ -85,14 +85,9 @@ before the user can save one.
 | Errors | `422` bad input · `502` the answer is still wrong · `429` usage limit · `503` model busy · `504` no answer in 40 s · `500` misconfigured |
 | Limits | 4 model requests and 40,000 tokens per call; the backend allows each user 10 calls a day |
 
-Where things are:
-
-```
-browser ──▶ frontend :8501 (Streamlit) ──HTTP──▶ backend :8000 (FastAPI + Pydantic) ──▶ SQLite file (local) / PostgreSQL (deployed)
-   │                                                   │
-   │                                                   └──HTTP──▶ ai-service :8001 (FastAPI + Pydantic AI) ──▶ the model
-   └──▶ landing page (static HTML) ──links──▶ the app
-```
+<p align="center">
+  <img src="docs/images/repo-map.svg" alt="Where things are: frontend/, backend/, ai-service/ and landing/, each with its main files, plus compose.yaml, .github/workflows/ and docs/" width="100%">
+</p>
 
 - `backend/app/models.py`: data models and validation rules (Pydantic / SQLModel)
 - `backend/app/db.py`: database engine and one session per request

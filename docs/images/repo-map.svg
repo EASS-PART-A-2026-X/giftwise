@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 600" width="1100" height="600" font-family="Georgia, 'Times New Roman', serif">
+<style>
+.tw{animation:tw 2.4s ease-in-out infinite}
+.d1{animation-delay:.3s}.d2{animation-delay:.8s}.d3{animation-delay:1.3s}.d4{animation-delay:1.8s}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.25}}
+.card{animation:rise .7s ease-out both}
+.c1{animation-delay:.1s}.c2{animation-delay:.3s}.c3{animation-delay:.5s}.c4{animation-delay:.7s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.mono{font-family:'Courier New',monospace}
+</style>
+<defs><pattern id="plaid" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#7A1D1D"/><rect width="16" height="5" y="5" fill="#5E1515"/><rect width="5" height="16" x="5" fill="#5E1515" opacity="0.7"/></pattern></defs>
+<rect width="1100" height="600" rx="14" fill="#1B2620"/><rect width="1100" height="10" fill="url(#plaid)"/><rect y="590" width="1100" height="10" fill="url(#plaid)"/>
+<path d="M30,34 Q140,58 250,34 T470,34 T690,34 T910,34 T1070,34" fill="none" stroke="#4A3A2A" stroke-width="2"/>
+<circle class="tw d0" cx="80" cy="44" r="5" fill="#C9372C"/>
+<circle class="tw d1" cx="190" cy="48" r="5" fill="#E8B64C"/>
+<circle class="tw d2" cx="300" cy="44" r="5" fill="#5E9E6E"/>
+<circle class="tw d3" cx="410" cy="48" r="5" fill="#C9372C"/>
+<circle class="tw d4" cx="520" cy="44" r="5" fill="#E8B64C"/>
+<circle class="tw d0" cx="630" cy="48" r="5" fill="#5E9E6E"/>
+<circle class="tw d1" cx="740" cy="44" r="5" fill="#C9372C"/>
+<circle class="tw d2" cx="850" cy="48" r="5" fill="#E8B64C"/>
+<circle class="tw d3" cx="960" cy="44" r="5" fill="#5E9E6E"/>
+<text x="550" y="92" text-anchor="middle" font-weight="700" font-size="26" letter-spacing="3" fill="#F7F1E3">WHERE THINGS ARE</text>
+<text x="550" y="116" text-anchor="middle" font-style="italic" font-size="15" fill="#E8B64C">one folder per service, each with its own tests and Dockerfile</text>
+<g class="card c1">
+<rect x="30" y="140" width="245" height="330" rx="8" fill="#F7F1E3"/>
+<rect x="30" y="140" width="245" height="62" rx="8" fill="#9B2226"/><rect x="30" y="190" width="245" height="12" fill="#9B2226"/>
+<circle cx="253" cy="160" r="7" fill="#1B2620"/>
+<text x="46" y="172" class="mono" font-weight="700" font-size="19" fill="#F7F1E3">frontend/</text>
+<text x="46" y="192" font-style="italic" font-size="13" fill="#FBE9C9">Streamlit · :8501</text>
+<text x="46" y="230" class="mono" font-weight="700" font-size="13" fill="#2B2118">streamlit_app.py</text>
+<text x="46" y="248" font-size="13" fill="#6A5A4A">the screens and the + button</text>
+<text x="46" y="270" class="mono" font-weight="700" font-size="13" fill="#2B2118">api.py</text>
+<text x="46" y="288" font-size="13" fill="#6A5A4A">the only file that talks HTTP</text>
+<text x="46" y="310" class="mono" font-weight="700" font-size="13" fill="#2B2118">cards.py · style.py</text>
+<text x="46" y="328" font-size="13" fill="#6A5A4A">the cards and the look</text>
+<text x="46" y="350" class="mono" font-weight="700" font-size="13" fill="#2B2118">background.py</text>
+<text x="46" y="368" font-size="13" fill="#6A5A4A">the snowy night behind it</text>
+<text x="46" y="390" class="mono" font-weight="700" font-size="13" fill="#2B2118">auth.py</text>
+<text x="46" y="408" font-size="13" fill="#6A5A4A">Google sign-in</text>
+<text x="46" y="430" class="mono" font-weight="700" font-size="13" fill="#2B2118">analytics.py</text>
+<text x="46" y="448" font-size="13" fill="#6A5A4A">PostHog, off without a key</text>
+</g>
+<g class="card c2">
+<rect x="295" y="140" width="245" height="330" rx="8" fill="#F7F1E3"/>
+<rect x="295" y="140" width="245" height="62" rx="8" fill="#C9372C"/><rect x="295" y="190" width="245" height="12" fill="#C9372C"/>
+<circle cx="518" cy="160" r="7" fill="#1B2620"/>
+<text x="311" y="172" class="mono" font-weight="700" font-size="19" fill="#F7F1E3">backend/</text>
+<text x="311" y="192" font-style="italic" font-size="13" fill="#FBE9C9">FastAPI + Pydantic · :8000</text>
+<text x="311" y="230" class="mono" font-weight="700" font-size="13" fill="#2B2118">main.py</text>
+<text x="311" y="248" font-size="13" fill="#6A5A4A">every endpoint</text>
+<text x="311" y="270" class="mono" font-weight="700" font-size="13" fill="#2B2118">models.py</text>
+<text x="311" y="288" font-size="13" fill="#6A5A4A">data and validation rules</text>
+<text x="311" y="310" class="mono" font-weight="700" font-size="13" fill="#2B2118">db.py</text>
+<text x="311" y="328" font-size="13" fill="#6A5A4A">Postgres or SQLite</text>
+<text x="311" y="350" class="mono" font-weight="700" font-size="13" fill="#2B2118">birthdays.py</text>
+<text x="311" y="368" font-size="13" fill="#6A5A4A">leap years, year wrap</text>
+<text x="311" y="390" class="mono" font-weight="700" font-size="13" fill="#2B2118">ai_client.py</text>
+<text x="311" y="408" font-size="13" fill="#6A5A4A">asks the AI, safely</text>
+<text x="311" y="430" class="mono" font-weight="700" font-size="13" fill="#2B2118">notifications.py</text>
+<text x="311" y="448" font-size="13" fill="#6A5A4A">phone reminders</text>
+</g>
+<g class="card c3">
+<rect x="560" y="140" width="245" height="330" rx="8" fill="#F7F1E3"/>
+<rect x="560" y="140" width="245" height="62" rx="8" fill="#2F6B4F"/><rect x="560" y="190" width="245" height="12" fill="#2F6B4F"/>
+<circle cx="783" cy="160" r="7" fill="#1B2620"/>
+<text x="576" y="172" class="mono" font-weight="700" font-size="19" fill="#F7F1E3">ai-service/</text>
+<text x="576" y="192" font-style="italic" font-size="13" fill="#FBE9C9">Pydantic AI · :8001</text>
+<text x="576" y="230" class="mono" font-weight="700" font-size="13" fill="#2B2118">agent.py</text>
+<text x="576" y="248" font-size="13" fill="#6A5A4A">the agent and its rules</text>
+<text x="576" y="270" class="mono" font-weight="700" font-size="13" fill="#2B2118">schemas.py</text>
+<text x="576" y="288" font-size="13" fill="#6A5A4A">what goes in and out</text>
+<text x="576" y="310" class="mono" font-weight="700" font-size="13" fill="#2B2118">baseline.py</text>
+<text x="576" y="328" font-size="13" fill="#6A5A4A">offline, no key needed</text>
+<text x="576" y="350" class="mono" font-weight="700" font-size="13" fill="#2B2118">main.py</text>
+<text x="576" y="368" font-size="13" fill="#6A5A4A">POST /suggest, /health</text>
+<text x="576" y="390" class="mono" font-weight="700" font-size="13" fill="#2B2118">evals/</text>
+<text x="576" y="408" font-size="13" fill="#6A5A4A">10 cases and results</text>
+<text x="576" y="430" class="mono" font-weight="700" font-size="13" fill="#2B2118">tests/</text>
+<text x="576" y="448" font-size="13" fill="#6A5A4A">27 tests</text>
+</g>
+<g class="card c4">
+<rect x="825" y="140" width="245" height="330" rx="8" fill="#F7F1E3"/>
+<rect x="825" y="140" width="245" height="62" rx="8" fill="#B8860B"/><rect x="825" y="190" width="245" height="12" fill="#B8860B"/>
+<circle cx="1048" cy="160" r="7" fill="#1B2620"/>
+<text x="841" y="172" class="mono" font-weight="700" font-size="19" fill="#F7F1E3">landing/</text>
+<text x="841" y="192" font-style="italic" font-size="13" fill="#FBE9C9">HTML · static</text>
+<text x="841" y="230" class="mono" font-weight="700" font-size="13" fill="#2B2118">index.html</text>
+<text x="841" y="248" font-size="13" fill="#6A5A4A">the page with the sleigh</text>
+<text x="841" y="270" class="mono" font-weight="700" font-size="13" fill="#2B2118">perfect-gift.html</text>
+<text x="841" y="288" font-size="13" fill="#6A5A4A">the gift guide</text>
+<text x="841" y="310" class="mono" font-weight="700" font-size="13" fill="#2B2118">notify.html</text>
+<text x="841" y="328" font-size="13" fill="#6A5A4A">phone setup steps</text>
+<text x="841" y="350" class="mono" font-weight="700" font-size="13" fill="#2B2118">sw.js</text>
+<text x="841" y="368" font-size="13" fill="#6A5A4A">shows the reminders</text>
+</g>
+<rect x="30" y="500" width="333" height="58" rx="6" fill="none" stroke="#C9A227" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="46" y="525" class="mono" font-weight="700" font-size="14" fill="#F7F1E3">compose.yaml</text>
+<text x="46" y="545" font-size="13" fill="#E9DFC7">all three services, one command</text>
+<rect x="383" y="500" width="333" height="58" rx="6" fill="none" stroke="#C9A227" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="399" y="525" class="mono" font-weight="700" font-size="14" fill="#F7F1E3">.github/workflows/</text>
+<text x="399" y="545" font-size="13" fill="#E9DFC7">CI on every push, daily reminders</text>
+<rect x="736" y="500" width="333" height="58" rx="6" fill="none" stroke="#C9A227" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="752" y="525" class="mono" font-weight="700" font-size="14" fill="#F7F1E3">docs/</text>
+<text x="752" y="545" font-size="13" fill="#E9DFC7">runbook and deployment</text>
+</svg>

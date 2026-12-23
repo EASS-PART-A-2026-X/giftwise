@@ -1,5 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 520" width="1100" height="520" font-family="Georgia, 'Times New Roman', serif">
-  <defs>
+  <style>
+.tw{animation:tw 2.4s ease-in-out infinite}
+.d1{animation-delay:.3s}.d2{animation-delay:.8s}.d3{animation-delay:1.3s}.d4{animation-delay:1.8s}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.25}}
+.flow{stroke-dasharray:6 6;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-12}}
+.glow{animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{0%,100%{stroke-opacity:1}50%{stroke-opacity:.45}}
+</style>
+<defs>
     <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#E9DFC7"/>
     </marker>
@@ -17,11 +26,11 @@
   <!-- string lights -->
   <path d="M30,34 Q140,58 250,34 T470,34 T690,34 T910,34 T1070,34" fill="none" stroke="#4A3A2A" stroke-width="2"/>
   <g>
-    <circle cx="80" cy="44" r="5" fill="#C9372C"/><circle cx="190" cy="48" r="5" fill="#E8B64C"/>
-    <circle cx="300" cy="42" r="5" fill="#5E9E6E"/><circle cx="410" cy="48" r="5" fill="#C9372C"/>
-    <circle cx="520" cy="42" r="5" fill="#E8B64C"/><circle cx="630" cy="48" r="5" fill="#5E9E6E"/>
-    <circle cx="740" cy="42" r="5" fill="#C9372C"/><circle cx="850" cy="48" r="5" fill="#E8B64C"/>
-    <circle cx="960" cy="42" r="5" fill="#5E9E6E"/><circle cx="1040" cy="44" r="5" fill="#C9372C"/>
+    <circle class="tw d1" cx="80" cy="44" r="5" fill="#C9372C"/><circle class="tw d2" cx="190" cy="48" r="5" fill="#E8B64C"/>
+    <circle class="tw d3" cx="300" cy="42" r="5" fill="#5E9E6E"/><circle class="tw d4" cx="410" cy="48" r="5" fill="#C9372C"/>
+    <circle class="tw d0" cx="520" cy="42" r="5" fill="#E8B64C"/><circle class="tw d1" cx="630" cy="48" r="5" fill="#5E9E6E"/>
+    <circle class="tw d2" cx="740" cy="42" r="5" fill="#C9372C"/><circle class="tw d3" cx="850" cy="48" r="5" fill="#E8B64C"/>
+    <circle class="tw d4" cx="960" cy="42" r="5" fill="#5E9E6E"/><circle class="tw d0" cx="1040" cy="44" r="5" fill="#C9372C"/>
   </g>
 
   <!-- docker compose boundary -->
@@ -49,7 +58,7 @@
 
   <!-- backend (highlighted) -->
   <g>
-    <rect x="570" y="132" width="220" height="156" rx="6" fill="#FBF6EA" stroke="#C9372C" stroke-width="5"/>
+    <rect x="570" y="132" width="220" height="156" rx="6" fill="#FBF6EA" stroke="#C9372C" stroke-width="5" class="glow"/>
     <text x="680" y="172" text-anchor="middle" font-weight="700" font-size="22" letter-spacing="1" fill="#2B2118">BACKEND</text>
     <text x="680" y="196" text-anchor="middle" font-style="italic" font-size="15" fill="#9B2226">FastAPI + Pydantic</text>
     <text x="680" y="228" text-anchor="middle" font-size="13" fill="#5A4A3A">people, gifts, birthdays,</text>
@@ -67,15 +76,20 @@
   </g>
 
   <!-- arrows -->
-  <line x1="232" y1="210" x2="296" y2="210" stroke="#E9DFC7" stroke-width="2" marker-end="url(#ar)"/>
+  <line class="flow" x1="232" y1="210" x2="296" y2="210" stroke="#E9DFC7" stroke-width="2" marker-end="url(#ar)"/>
   <text x="264" y="200" text-anchor="middle" font-family="'Courier New', monospace" font-size="12" fill="#E9DFC7">HTTPS</text>
-  <line x1="512" y1="210" x2="566" y2="210" stroke="#E9DFC7" stroke-width="2" marker-end="url(#ar)"/>
+  <line class="flow" x1="512" y1="210" x2="566" y2="210" stroke="#E9DFC7" stroke-width="2" marker-end="url(#ar)"/>
   <text x="539" y="200" text-anchor="middle" font-family="'Courier New', monospace" font-size="12" fill="#E9DFC7">HTTP</text>
-  <line x1="792" y1="210" x2="846" y2="210" stroke="#E9DFC7" stroke-width="2" marker-end="url(#ar)"/>
+  <line class="flow" x1="792" y1="210" x2="846" y2="210" stroke="#E9DFC7" stroke-width="2" marker-end="url(#ar)"/>
   <text x="819" y="200" text-anchor="middle" font-family="'Courier New', monospace" font-size="12" fill="#E9DFC7">HTTP</text>
 
+  
+
+  <circle r="5" fill="#FFD36B" opacity="0"><animateMotion dur="2.4s" begin="0s" repeatCount="indefinite" path="M232,210 L290,210" keyPoints="0;1;1" keyTimes="0;0.25;1" calcMode="linear"/><animate attributeName="opacity" dur="2.4s" begin="0s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;0.25;0.26;1"/></circle>
+  <circle r="5" fill="#FFD36B" opacity="0"><animateMotion dur="2.4s" begin="0.6s" repeatCount="indefinite" path="M512,210 L560,210" keyPoints="0;1;1" keyTimes="0;0.25;1" calcMode="linear"/><animate attributeName="opacity" dur="2.4s" begin="0.6s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;0.25;0.26;1"/></circle>
+  <circle r="5" fill="#FFD36B" opacity="0"><animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite" path="M792,210 L840,210" keyPoints="0;1;1" keyTimes="0;0.25;1" calcMode="linear"/><animate attributeName="opacity" dur="2.4s" begin="1.2s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;0.25;0.26;1"/></circle>
   <!-- database cylinder -->
-  <line x1="680" y1="290" x2="680" y2="326" stroke="#E9DFC7" stroke-width="2"/>
+  <line class="flow" x1="680" y1="290" x2="680" y2="326" stroke="#E9DFC7" stroke-width="2"/>
   <g>
     <path d="M600,336 v40 a80,14 0 0,0 160,0 v-40" fill="#F7F1E3" stroke="#E9DFC7" stroke-width="2"/>
     <ellipse cx="680" cy="336" rx="80" ry="14" fill="#FBF6EA" stroke="#E9DFC7" stroke-width="2"/>
