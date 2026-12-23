@@ -49,26 +49,40 @@ wakes up. The app says so, and tries again by itself.</sub>
 
 ## The app
 
-Screenshots use made-up people, not real friends.
+Screenshots use made-up people; the gift ideas are real answers from Gemini 3.5 Flash-Lite.
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/images/step-remember.jpg" alt="The Add a person form, with the birthday picker open"></td>
-    <td width="33%"><img src="docs/images/step-choose.jpg" alt="Gift ideas by AI for Maya, each with a price and a Save button"></td>
-    <td width="33%"><img src="docs/images/step-remind.jpg" alt="The Home board: Maya's birthday is in 2 days"></td>
+    <td width="33%"><img src="docs/images/step-remember.jpg" alt="The Add a person panel: name, relationship, birthday, interests, dislikes and budget"></td>
+    <td width="33%"><img src="docs/images/step-choose.jpg" alt="The Gift ideas by AI panel: four ideas for Maya, each with a price, Save to their list and Find it"></td>
+    <td width="33%"><img src="docs/images/step-remind.jpg" alt="Home at night: Maya's birthday is in 2 days, with her budget and gift ideas"></td>
   </tr>
   <tr>
     <td valign="top"><b>1. Remember.</b> Press the red <b>+</b> and add a person: their birthday, what they love, what to avoid, and a budget.</td>
     <td valign="top"><b>2. Choose.</b> On <b>Ideas</b>, press <b>Suggest gifts</b>. The AI proposes 3 to 5 ideas that fit; <b>Save to their list</b> keeps the one you like, and <b>Find it</b> searches the shops.</td>
-    <td valign="top"><b>3. Celebrate.</b> The board counts down to the next birthday. Turn on phone reminders, or add every birthday to your own calendar.</td>
+    <td valign="top"><b>3. Celebrate.</b> The board counts down to the next birthday, with the budget and the ideas so far. Turn on phone reminders, or add every birthday to your own calendar.</td>
   </tr>
 </table>
+
+**Day or night.** The ☀ / ☾ switch next to *Sign out* turns the whole app to a night theme; the
+address remembers it (`?theme=dark`), so a reload keeps it.
+
+<p align="center">
+  <img src="docs/images/day-night.jpg" alt="The Home screen side by side: cream paper by day, night blue and gold by night" width="100%">
+</p>
+
+**Every part has a label.** Each panel carries a tab in its corner (`ADD A PERSON`,
+`GIFT IDEAS BY AI`, `LATER THIS MONTH`, `THE YEAR AHEAD`, `PHONE NOTIFICATIONS`), and the next
+birthday is written large, between two gold rules.
+
+**Every change answers back.** After a change, a card drops in from the top with what happened
+and what you can do next: `Deleted Noa and their gifts.` with **Undo**, or `Added Noa.` with
+**Open Noa ›**.
 
 New here? On an empty list, **try it with sample people** adds three made-up people in one click,
 and Undo takes them away again. The screens: **Home** (the board and what is coming up),
 **People** (each person and their gifts), **Calendar** (the year at a glance and phone
 notifications), **Ideas** (AI gift ideas) and the red **+** (add a person).
-
 ## What it is
 
 **Purpose:** birthdays always caught me at the last minute, and then I bought whatever was

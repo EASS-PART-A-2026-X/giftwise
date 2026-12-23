@@ -906,10 +906,14 @@ button[data-testid="stBaseButton-primaryFormSubmit"] p {
 .st-key-panel-coming [data-testid="stHeading"] h3 {
     display: inline-block; padding: 5px 14px 4px !important; margin: 2px 0 8px !important;
     transform: skewX(-8deg); background: #2A1D14; color: #FBF6EA !important;
-    box-shadow: 3px 3px 0 #8E2B22;
+    box-shadow: 3px 3px 0 #8E2B22; font-style: normal !important;
     font: 800 16px/1.1 __COND__ !important; letter-spacing: 2.4px !important;
 }
-.st-key-panel-coming [data-testid="stHeaderActionElements"] { display: none; }  /* no anchor icon */
+.st-key-panel-coming [data-testid="stHeaderActionElements"] { display: none; }
+.st-key-panel-coming [data-testid="stHeading"] h3 > span {
+    display: inline-block;
+    transform: skewX(8deg);  /* the tab leans, the words stand up */
+}  /* no anchor icon */
 
 /* ---------- the next birthday: a name written large, between gold rules ---------- */
 .gw-hero .gw-name {
