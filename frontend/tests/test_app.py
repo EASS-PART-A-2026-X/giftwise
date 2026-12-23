@@ -334,7 +334,8 @@ def test_add_person_sends_exact_json(backend):
         "default_budget": None,
         "notes": None,
     }
-    assert "Added Noa." in toasts(at)
+    assert "Added Noa." in undo_message(at)  # the message card, with a way to open Noa
+    assert at.button(key="feedback-open").label == "Open Noa ›"
     assert at.session_state["page"] == "home"  # back to the dashboard
 
 
@@ -873,3 +874,28 @@ def test_a_server_that_never_wakes_still_explains(backend):
     backend.get("/home").mock(side_effect=httpx.ReadTimeout("asleep"))
     at = AppTest.from_file(APP, default_timeout=30).run()
     assert "took too long" in at.error[0].value
+
+
+# ---------- day and night ----------
+
+
+def test_night_theme_is_one_click_and_stays_in_the_address(backend):
+    at = start_app(backend)
+    assert "--ink" not in html_blocks(at)  # day by default
+    at.button(key="theme-dark").click().run()
+    assert at.session_state["theme"] == "dark"
+    assert at.query_params["theme"] == "dark"
+    assert "--ink" in html_blocks(at)  # the night CSS is on the page
+    at.button(key="theme-light").click().run()
+    assert "--ink" not in html_blocks(at)
+
+
+def test_open_button_on_the_message_opens_the_new_person(backend):
+    backend.post("/people").mock(return_value=httpx.Response(201, json=NOA))
+    at = visit(start_app(backend, people=[NOA]), "add")
+    at.text_input(key="add-name").input("Noa")
+    at.button(key="add-submit").click().run()
+    at.button(key="feedback-open").click().run()
+    assert at.session_state["page"] == "people"
+    assert at.session_state["open_person"] == 1
+    assert [h.value for h in at.subheader] == ["Noa"]

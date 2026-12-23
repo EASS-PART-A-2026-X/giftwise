@@ -303,3 +303,11 @@ def person_facts_html(person: api.Person, gifts: list[api.Gift], year: int) -> s
     if not parts:
         return ""
     return f'<div class="gw-facts">{"".join(parts)}</div>'
+
+
+def tab_html(label: str) -> str:
+    """The label in a panel's top-left corner, with a double rule running to the right."""
+    return (
+        f'<div class="gw-tabrow"><span class="gw-tab"><span>{esc(label)}</span></span>'
+        '<i class="gw-tabline"></i></div>'
+    )

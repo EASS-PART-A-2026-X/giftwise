@@ -97,6 +97,48 @@ def show_error(exc: api.BackendError) -> None:
     track("error_shown", kind=type(exc).__name__, status=exc.status)
 
 
+# ---------- day or night, and labelled panels ----------
+
+THEMES = ("light", "dark")
+
+
+def set_theme(theme: str) -> None:
+    """Remember day or night for this visit, and in the address so a reload keeps it."""
+    st.session_state["theme"] = theme
+    st.query_params["theme"] = theme
+
+
+def theme_switch() -> None:
+    with st.container(key="theme"):
+        day, night = st.columns(2)
+        current = st.session_state["theme"]
+        day.button(
+            "☀",
+            key="theme-light",
+            help="Day",
+            width="stretch",
+            type="primary" if current == "light" else "secondary",
+            on_click=set_theme,
+            args=("light",),
+        )
+        night.button(
+            "☾",
+            key="theme-dark",
+            help="Night",
+            width="stretch",
+            type="primary" if current == "dark" else "secondary",
+            on_click=set_theme,
+            args=("dark",),
+        )
+
+
+def panel(label: str, key: str):
+    """A bordered panel with a label tab in its corner (style.py draws both)."""
+    box = st.container(key=f"panel-{key}")
+    box.html(cards.tab_html(label))
+    return box
+
+
 # ---------- moving between pages ----------
 
 
@@ -126,9 +168,15 @@ def keep_a_page_selected() -> None:
 # ---------- feedback after a change ----------
 
 
-def done(message: str, undo: tuple | None = None, celebrate: bool = False) -> None:
-    """Show what happened on the next run (with Undo if it can be reversed), then rerun."""
-    st.session_state["feedback"] = {"message": message, "undo": undo}
+def done(
+    message: str,
+    undo: tuple | None = None,
+    celebrate: bool = False,
+    open_person: tuple[int, str] | None = None,
+) -> None:
+    """Show what happened on the next run, then rerun. The message card offers Undo if the
+    change can be reversed, or a way to open the person it was about."""
+    st.session_state["feedback"] = {"message": message, "undo": undo, "open": open_person}
     st.session_state["feedback_seen"] = False
     if celebrate:
         st.session_state["celebrate"] = True
@@ -303,8 +351,8 @@ def delete_my_data(uid: str) -> None:
 @st.fragment
 def phone_notifications(uid: str) -> None:
     """Calendar card: link a phone to Sunday / 1st-of-month / day-before notifications."""
-    with st.container(border=True, key="notify-card"):
-        st.markdown("**🔔 Phone notifications**")
+    with st.container(key="notify-card"):
+        st.html(cards.tab_html("🔔 Phone notifications"))
         try:
             devices = api.notification_devices(uid)
         except api.BackendError:
@@ -462,6 +510,11 @@ if user is None:  # sign-in is on and nobody is signed in yet
     st.stop()
 
 uid = user["id"]  # passed to every backend call; the backend returns only this user's data
+if "theme" not in st.session_state:
+    wanted_theme = st.query_params.get("theme", "light")
+    st.session_state["theme"] = wanted_theme if wanted_theme in THEMES else "light"
+if st.session_state["theme"] == "dark":
+    style.show_dark()
 if auth.login_enabled() and not st.session_state.get("signed_in_tracked"):
     st.session_state["signed_in_tracked"] = True
     track("signed_in")
@@ -481,11 +534,17 @@ if st.session_state.pop("celebrate", False):
 feedback = st.session_state.get("feedback")
 if feedback:
     st.session_state["feedback_seen"] = True
-if feedback and feedback["undo"]:
+if feedback and (feedback["undo"] or feedback.get("open")):
     with st.container(key="undo-bar"):
         msg, undo_col, close_col = st.columns([6, 2, 1], vertical_alignment="center")
         msg.markdown(f"✓ {plain(feedback['message'])}")
-        if undo_col.button("Undo", key="undo", width="stretch"):
+        if feedback.get("open") and not feedback["undo"]:
+            open_id, open_name = feedback["open"]
+            if undo_col.button(f"Open {open_name} ›", key="feedback-open"):
+                st.session_state.pop("feedback")
+                go("people", open_id)
+                st.rerun()
+        elif undo_col.button("Undo", key="undo", width="stretch"):
             st.session_state.pop("feedback")
             try:
                 run_undo(uid, feedback["undo"])
@@ -553,10 +612,12 @@ st.html(
     f'<div class="gw-slogan">{intro.SLOGAN}</div></div>'
 )
 
+hello, switch, out = st.columns([3.6, 1.2, 1.2], vertical_alignment="center")
 if auth.login_enabled():
-    hello, out = st.columns([4, 1], vertical_alignment="center")
     hello.caption(f"Signed in as {plain(user['name'])}")
     out.button("Sign out", key="sign-out", width="stretch", on_click=auth.sign_out)
+with out if not auth.login_enabled() else switch:  # rightmost when there is no Sign out
+    theme_switch()
 
 # Navigation: a row of icons on a computer, a bar at the bottom on a phone (style.py).
 if "goto" in st.session_state:
@@ -648,12 +709,13 @@ if page == "home":
                     args=("people",),
                 )
             if later:
-                st.subheader("Later this month", anchor=False)
-                st.html(
-                    "".join(
-                        cards.later_row_html(i, gifts.get(i["person"]["id"], [])) for i in later
+                with st.container(key="panel-coming"):
+                    st.subheader("Later this month", anchor=False)
+                    st.html(
+                        "".join(
+                            cards.later_row_html(i, gifts.get(i["person"]["id"], [])) for i in later
+                        )
                     )
-                )
 
 # ---------- People: the list, or one person's page ----------
 
@@ -673,15 +735,16 @@ elif page == "people":
                 args=("add",),
             )
         else:
-            query = st.text_input(
+            people_box = panel(f"People · {len(people)}", "people")
+            query = people_box.text_input(
                 "Search", placeholder="🔍 Search people", key="search", label_visibility="collapsed"
             )
             shown = [p for p in people if query.strip().lower() in p["name"].lower()]
             shown.sort(key=lambda p: (days_until.get(p["id"], 999), p["name"]))
             if not shown:
-                st.caption("Nobody matches that name.")
+                people_box.caption("Nobody matches that name.")
             for p in shown:
-                with st.container(key=f"pcard-{p['id']}"):
+                with people_box.container(key=f"pcard-{p['id']}"):
                     card, open_btn = st.columns([5, 1], vertical_alignment="center")
                     card.html(
                         cards.person_card_html(
@@ -726,7 +789,8 @@ elif page == "people":
             args=(pid,),
         )
 
-        st.markdown("#### Gifts")
+        gifts_box = panel(f"{person['name']}'s gifts", "gifts")
+        gifts_box.__enter__()
         if not their_gifts:
             st.caption("No gifts yet. Add the first idea below.")
         for gift in their_gifts:
@@ -788,9 +852,10 @@ elif page == "people":
                 else:
                     track("gift_added", status=created["status"], has_price=bool(created["price"]))
                     done(f"Added {created['title']} for {person['name']}.")
+        gifts_box.__exit__(None, None, None)
 
-        st.markdown("#### Details")
-        with st.form(f"edit-{pid}"):
+        details_box = panel("Details", "details")
+        with details_box, st.form(f"edit-{pid}"):
             changes = person_fields(f"edit-{pid}", person)
             save_col, delete_col = st.columns(2)
             save = save_col.form_submit_button(
@@ -837,7 +902,8 @@ elif page == "calendar":
     if not any(p["birthday"] for p in people):
         st.info("No birthdays yet. Add a birthday to someone and it shows up here.")
     else:
-        st.download_button(
+        year_box = panel("The year ahead", "year")
+        year_box.download_button(
             "📅 Add all birthdays to my calendar",
             calendar_ics.calendar_file(people),
             file_name="giftwise-birthdays.ics",
@@ -849,7 +915,7 @@ elif page == "calendar":
             help="Works with Google, Apple and Outlook calendars. Reminders a week and a day "
             "before each birthday.",
         )
-        st.html(cards.calendar_html(people, today, soon))
+        year_box.html(cards.calendar_html(people, today, soon))
     phone_notifications(uid)
     summary_html = cards.year_summary_html(insights.year_summary(all_gifts, today.year))
     if summary_html:
@@ -858,6 +924,8 @@ elif page == "calendar":
 # ---------- Ideas: AI gift ideas (the backend asks the AI service) ----------
 
 elif page == "ideas":
+    ideas_box = panel("Gift ideas by AI", "ideas")
+    ideas_box.__enter__()
     st.html(cards.ideas_intro_html())
     if not people:
         st.button(
@@ -870,6 +938,7 @@ elif page == "ideas":
         )
     else:
         ideas_panel(uid, people, days_until)
+    ideas_box.__exit__(None, None, None)
     st.link_button(
         "Read the perfect-gift guide",
         GUIDE_FROM_APP,
@@ -880,7 +949,7 @@ elif page == "ideas":
 # ---------- Add a person ----------
 
 elif page == "add":
-    with st.form("add", clear_on_submit=True):
+    with panel("Add a person", "add"), st.form("add", clear_on_submit=True):
         new_person = person_fields("add")
         submitted = st.form_submit_button(
             "Add person", key="add-submit", width="stretch", type="primary"
@@ -900,7 +969,7 @@ elif page == "add":
                     interests=len(created["interests"]),
                 )
                 go("home")  # straight to the countdown: the moment GiftWise is useful
-                done(f"Added {created['name']}.")
+                done(f"Added {created['name']}.", open_person=(created["id"], created["name"]))
 
 # ---------- footer: privacy, and deleting all of one's data ----------
 
