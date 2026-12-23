@@ -1,5 +1,14 @@
 # GiftWise
 
+[![CI](https://github.com/EASS-PART-A-2026-X/giftwise/actions/workflows/ci.yml/badge.svg)](https://github.com/EASS-PART-A-2026-X/giftwise/actions/workflows/ci.yml)
+![Python 3.14](https://img.shields.io/badge/Python-3.14-3776ab?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-ff4b4b?logo=streamlit&logoColor=white)
+![Pydantic AI](https://img.shields.io/badge/Pydantic_AI-e92063?logo=pydantic&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini_3.5_Flash--Lite-8e75b2?logo=googlegemini&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169e1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker_Compose-2496ed?logo=docker&logoColor=white)
+
 **The right gift, for the right person, right on time.** Add the people you care about, and
 GiftWise counts down to every birthday, suggests gift ideas that fit each person, keeps the ones
 you like, and reminds your phone before the day comes.
@@ -10,24 +19,37 @@ you like, and reminds your phone before the day comes.
 
 <p align="center">
   <b><a href="https://giftwise.streamlit.app/?embed=true&intro=seen">🎁 Open the app</a></b> ·
-  <a href="https://youtu.be/jKGjN0SK2-k">Demo video</a> ·
-  <a href="#run-locally">Run</a> ·
-  <a href="#test">Test</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#ai-gift-ideas">AI gift ideas</a> ·
-  <a href="#known-limitations">Limitations</a> ·
-  <a href="docs/RUNBOOK.md">Runbook</a>
+  <b><a href="https://youtu.be/jKGjN0SK2-k">▶️ Watch the demo (1:43)</a></b> ·
+  <a href="https://giftwise-uy37.onrender.com">Landing page</a>
 </p>
 
-**Purpose:** birthdays always caught me at the last minute, and then I bought whatever was
-closest. GiftWise remembers the dates for me, and helps me choose something that really fits
-the person, within my budget.
+<sub>Free hosting: the first visit after a quiet night can take up to a minute while the server
+wakes up. The app says so, and tries again by itself.</sub>
 
-**Operational principle:** after a user adds a person with a birthday, that person is on the
-board with a countdown; when the user asks for ideas and saves one, it is still on that person's
-list next time, and the day before the birthday the user's phone gets a reminder.
+[Course checklist](#course-checklist) · [The app](#the-app) · [What it is](#what-it-is) ·
+[How it works](#how-it-works) · [Run it](#run-locally) · [Docker Compose](#run-with-docker-compose) ·
+[Security](#accounts-and-security) · [Privacy](#analytics) · [AI gift ideas](#ai-gift-ideas) ·
+[How the AI path fails](#how-the-ai-path-fails) · [How the AI is evaluated](#how-the-ai-is-evaluated) ·
+[Tests](#test) · [API](#api) · [Limitations](#known-limitations) · [AI use](#ai-use-note) ·
+[Open source](#open-source-evidence)
 
-## Remember, choose, celebrate
+## Course checklist
+
+- ✅ **EX1, backend:** FastAPI + Pydantic CRUD for people and gifts, strict validation, SQLite
+  that survives restarts, Docker, and tests ([API](#api), [Tests](#test))
+- ✅ **EX2, frontend:** a Streamlit app on the same API with Google sign-in, loading, empty and
+  error states, Undo, sample people, phone notifications and its own tests
+  ([The app](#the-app))
+- ✅ **EX3, AI and operations:** a separate Pydantic AI service with a real model (Gemini),
+  rules enforced in code, Docker Compose for all three services, failure tests, an evaluation
+  set with real-model results, CI on every push, a runbook and a free live deployment
+  ([AI gift ideas](#ai-gift-ideas), [EX3 submission](#ex3-submission))
+- 🎬 **Demo video:** [youtu.be/jKGjN0SK2-k](https://youtu.be/jKGjN0SK2-k)
+- 🏷️ **Release:** tag `v1.0.0` on the submitted commit
+
+## The app
+
+Screenshots use made-up people, not real friends.
 
 <table>
   <tr>
@@ -42,8 +64,20 @@ list next time, and the day before the birthday the user's phone gets a reminder
   </tr>
 </table>
 
-New here? On an empty list, **try it with sample people** adds three made-up people in one click. Everything else is
-under [Phone notifications](#phone-notifications), [Sign-in](#sign-in) and [API](#api).
+New here? On an empty list, **try it with sample people** adds three made-up people in one click,
+and Undo takes them away again. The screens: **Home** (the board and what is coming up),
+**People** (each person and their gifts), **Calendar** (the year at a glance and phone
+notifications), **Ideas** (AI gift ideas) and the red **+** (add a person).
+
+## What it is
+
+**Purpose:** birthdays always caught me at the last minute, and then I bought whatever was
+closest. GiftWise remembers the dates for me, and helps me choose something that really fits
+the person, within my budget.
+
+**Operational principle:** after a user adds a person with a birthday, that person is on the
+board with a countdown; when the user asks for ideas and saves one, it is still on that person's
+list next time, and the day before the birthday the user's phone gets a reminder.
 
 **User stories**
 
@@ -54,15 +88,10 @@ under [Phone notifications](#phone-notifications), [Sign-in](#sign-in) and [API]
 3. As a user, I can get a reminder on my phone before a birthday, so that I never remember too late.
 4. As a user, I sign in and see only my own people and gifts, so that nobody else sees or changes them.
 
-EASS course product (Class X, HIT, 2026–2027). It grew in three stages:
-
-| Stage | Scope | Status |
-| --- | --- | --- |
-| EX1 | Backend: FastAPI + Pydantic + SQLite, tests, Docker | ✅ |
-| EX2 | Browser frontend (Streamlit) | ✅ |
-| EX3 | AI service (Pydantic AI) for gift ideas, Docker Compose, CI, evaluation, runbook | ✅ built, [demo video](https://youtu.be/jKGjN0SK2-k); release tag and AI-use note before 11 Jan 2027 (see [EX3 submission](#ex3-submission)) |
-
-<a id="architecture"></a>
+**Data.** A *person* has a name, relationship, birthday, interests, dislikes, a usual budget and
+notes; a *gift* belongs to one person and has a title, price, status (`idea` → `planned` →
+`purchased` → `given`), where it came from (`manual` or `ai`) and, once given, how it was liked.
+Every rule is in [Validation rules](#validation-rules).
 
 ## How it works
 
@@ -142,31 +171,6 @@ Only the backend reads and writes the database. The frontend only calls the back
 - [uv](https://docs.astral.sh/uv/) 0.12 or newer (it installs Python 3.14 for the project)
 - Docker, for the container run
 - On Windows: run everything inside WSL 2 (Ubuntu), with the repository under `~`, not `/mnt/c`
-
-## Configuration
-
-Every setting is listed in [`.env.example`](.env.example) with its default. The defaults work as
-they are, so a local run needs no configuration. To change a setting, export it as an environment
-variable before starting the service.
-
-| Service | Variable | Default | Meaning |
-| --- | --- | --- | --- |
-| backend | `DATABASE_URL` | `sqlite:///./data/app.db` | SQLite file location (relative to `backend/`), or a `postgresql://…` URL |
-| backend + frontend | `API_TOKEN` | empty (not checked) | shared secret: the backend only answers a frontend that sends it; must be the same in both |
-| frontend | `LOCAL_USER` | `local` | the user id when sign-in is off (local runs) |
-| frontend | `BACKEND_URL` | `http://localhost:8000` | where the frontend finds the backend |
-| frontend | `POSTHOG_API_KEY` | empty (analytics off) | PostHog project key; never commit it |
-| frontend | `POSTHOG_HOST` | `https://us.i.posthog.com` | PostHog region (`https://eu.i.posthog.com` for EU) |
-| backend | `APP_TIMEZONE` | `Asia/Jerusalem` | "today" for birthday counts when the app does not send the user's time zone (the server itself runs on UTC) |
-| backend | `AI_SERVICE_URL` | `http://localhost:8001` | where the backend finds the ai-service |
-| backend | `AI_READ_TIMEOUT` | `45` | seconds to wait for one ai-service answer (more when it may be asleep) |
-| backend | `AI_DAILY_LIMIT` | `10` | AI suggestion runs per user per day |
-| ai-service | `AI_MODEL` | `offline` | `offline`, `ollama:<tag>`, `google:<model>` (e.g. `google:gemini-3.5-flash-lite`) |
-| ai-service | `GOOGLE_API_KEY` | empty | Gemini key, only with `AI_MODEL=google:…`; never commit it |
-| ai-service | `OLLAMA_BASE_URL` | empty | e.g. `http://localhost:11434/v1`, only with `AI_MODEL=ollama:…` |
-| backend | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | empty (notifications off) | the key pair that signs phone notifications, and a `mailto:` contact |
-| backend | `CRON_TOKEN` | empty (run refused) | the secret that cron-job.org sends to start the daily notifications run |
-| backend | `LANDING_ORIGIN` | `https://giftwise-uy37.onrender.com` | the site allowed to register phones (CORS) |
 
 ## Run locally
 
@@ -249,6 +253,65 @@ Error states, to check by hand:
 | Stop the ai-service, then "Suggest gifts" | "The AI helper is not available right now. Everything else works." People and gifts keep working |
 | Ask for suggestions more than `AI_DAILY_LIMIT` times in a day | "You used today's 10 AI suggestions. More tomorrow." |
 
+## Run with Docker Compose
+
+All three services, from a clean checkout, from the repository root:
+
+```bash
+cp .env.example .env        # optional: the defaults need no key
+docker compose up --build --wait
+```
+
+Open <http://localhost:8501>. The backend is at <http://localhost:8000/docs>; the ai-service has no
+host port (only the backend reaches it, at `http://ai-service:8001`). `--wait` returns when all
+three health checks pass. The database is a SQLite file in the named volume `backend-data`.
+
+| Command | Effect |
+| --- | --- |
+| `docker compose ps` | the three services and their health |
+| `docker compose logs -f backend` | follow one service's log |
+| `docker compose stop ai-service` | the AI is down: "Suggest gifts" explains it, everything else works |
+| `docker compose start ai-service` | back again |
+| `docker compose down` | containers removed, **data kept** in `backend-data` |
+| `docker compose down -v` | containers **and data** removed |
+
+To use a real model, set it in `.env` and restart the ai-service
+(`docker compose up -d --build ai-service`):
+
+- **Ollama** (free, local): install it, `ollama pull <tag>`, then `AI_MODEL=ollama:<tag>` and
+  `OLLAMA_BASE_URL=http://host.docker.internal:11434/v1`. Send one request to Ollama before a demo:
+  a model's first answer after loading is slow.
+- **Gemini**: `AI_MODEL=google:gemini-3.5-flash-lite` and `GOOGLE_API_KEY=…` from
+  [Google AI Studio](https://aistudio.google.com/apikey). On the free plan Google may use what is
+  sent to improve its products (see the privacy policy).
+
+[docs/RUNBOOK.md](docs/RUNBOOK.md) has restart, reset, backup and restore, and the failure drill.
+
+## Configuration
+
+Every setting is listed in [`.env.example`](.env.example) with its default. The defaults work as
+they are, so a local run needs no configuration. To change a setting, export it as an environment
+variable before starting the service.
+
+| Service | Variable | Default | Meaning |
+| --- | --- | --- | --- |
+| backend | `DATABASE_URL` | `sqlite:///./data/app.db` | SQLite file location (relative to `backend/`), or a `postgresql://…` URL |
+| backend + frontend | `API_TOKEN` | empty (not checked) | shared secret: the backend only answers a frontend that sends it; must be the same in both |
+| frontend | `LOCAL_USER` | `local` | the user id when sign-in is off (local runs) |
+| frontend | `BACKEND_URL` | `http://localhost:8000` | where the frontend finds the backend |
+| frontend | `POSTHOG_API_KEY` | empty (analytics off) | PostHog project key; never commit it |
+| frontend | `POSTHOG_HOST` | `https://us.i.posthog.com` | PostHog region (`https://eu.i.posthog.com` for EU) |
+| backend | `APP_TIMEZONE` | `Asia/Jerusalem` | "today" for birthday counts when the app does not send the user's time zone (the server itself runs on UTC) |
+| backend | `AI_SERVICE_URL` | `http://localhost:8001` | where the backend finds the ai-service |
+| backend | `AI_READ_TIMEOUT` | `45` | seconds to wait for one ai-service answer (more when it may be asleep) |
+| backend | `AI_DAILY_LIMIT` | `10` | AI suggestion runs per user per day |
+| ai-service | `AI_MODEL` | `offline` | `offline`, `ollama:<tag>`, `google:<model>` (e.g. `google:gemini-3.5-flash-lite`) |
+| ai-service | `GOOGLE_API_KEY` | empty | Gemini key, only with `AI_MODEL=google:…`; never commit it |
+| ai-service | `OLLAMA_BASE_URL` | empty | e.g. `http://localhost:11434/v1`, only with `AI_MODEL=ollama:…` |
+| backend | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | empty (notifications off) | the key pair that signs phone notifications, and a `mailto:` contact |
+| backend | `CRON_TOKEN` | empty (run refused) | the secret that cron-job.org sends to start the daily notifications run |
+| backend | `LANDING_ORIGIN` | `https://giftwise-uy37.onrender.com` | the site allowed to register phones (CORS) |
+
 ## Live demo
 
 - Landing page: <https://giftwise-uy37.onrender.com> (Render, free static site), and the
@@ -281,38 +344,23 @@ Step-by-step setup, where every secret lives, day-to-day checks and the problems
 Streamlit Cloud runs the app from the repository root, so it reads `.streamlit/config.toml` there;
 `frontend/tests/test_config.py` checks that it matches `frontend/.streamlit/config.toml`.
 
-## Analytics
+## Accounts and security
 
-`frontend/analytics.py` sends product events to [PostHog](https://posthog.com) when
-`POSTHOG_API_KEY` is set. Each visit gets a random id; events carry no names or other personal
-data.
+Every person and gift belongs to one Google account. The backend is on the public internet, so
+it trusts nothing a browser could send.
 
-| Event | When | Properties |
-| --- | --- | --- |
-| `app_opened` | a new visit | none |
-| `person_added` | a person is added | `relationship`, `has_birthday`, `interests` (count) |
-| `person_updated` / `person_deleted` | a person is saved / deleted | `has_birthday` / `gifts` (count) |
-| `gift_added` | a gift idea is added | `status`, `has_price` |
-| `gift_updated` | a gift is saved | `status_from`, `status_to`, `reaction` |
-| `gift_deleted` | a gift is deleted | `status` |
-| `error_shown` | an error message is shown | `kind`, `status` (HTTP code, if any) |
-| `sign_in_shown` / `signed_in` | the sign-in screen is shown / a user is signed in | none |
-| `sample_data_added` | "try it with sample people" is clicked | none |
-| `undone` | Undo is clicked | `kind` (what was undone) |
-| `data_deleted` | a user deletes all their data | `people` (count) |
-| `data_loaded` | the first data load of a visit, and every load slower than 1 s | `ms`, `people` (count), `slow` |
-| `ai_ideas_shown` / `ai_idea_saved` | AI ideas arrive / one is saved to a list | `count`, `ms` (wait for the ideas) / none |
-| `notifications_code` / `notifications_off` | a phone-link code is made / notifications are turned off | none |
-
-To see what is slow: PostHog → Insights → `data_loaded`, average of `ms`, broken down by `slow`.
-
-## Phone notifications
-
-In Calendar, "🔔 Phone notifications" links a phone (Android, or iPhone from the Home Screen)
-to the user's list. GiftWise then sends a notification every Sunday (birthdays this week), on the
-1st of the month (birthdays this month) and the day before each birthday (with how the gift is
-going). Set-up and how it works: "Phone notifications" in
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+| What could go wrong | What stops it |
+| --- | --- |
+| A stranger calls the API with curl | Every data route needs the frontend's `API_TOKEN` (compared in constant time) and answers `401` without it. Only the Streamlit server holds the token; it never reaches a browser. Open routes: `/health`, the notifications public key, and the two notification routes below |
+| A caller pretends to be another user | The user's id travels in `X-User`, and the backend believes it only together with `API_TOKEN` |
+| One user opens another user's person or gift | Every query is filtered by the owner. Someone else's id answers `404`, exactly like a missing one, so ids cannot even be confirmed |
+| Someone starts the daily notifications | `POST /notifications/run` needs `CRON_TOKEN` (`401` without it); only cron-job.org and the GitHub Action know it |
+| Someone links their phone to another user's list | A phone links only with a 6-character code that the signed-in user asked for; it lasts 15 minutes |
+| Someone runs up the AI bill | 10 AI requests per user per day (`429`), 4 model requests and 40,000 tokens per call, and in Docker Compose the AI service has no port on the host |
+| Personal data reaches the model | The AI service gets a profile without name, birthday, notes, email or user id (a test checks it) |
+| Strange input | Unknown fields are refused (`422`), every text has a length limit and is trimmed, and a partial update re-checks the whole record |
+| A secret ends up in Git | `.env` and `.streamlit/secrets.toml` are git-ignored; keys live only in Render and Streamlit Cloud settings |
+| A user wants to leave | **Delete my data** (`DELETE /me`) removes their people, gifts, phones, codes, sent-notice history, AI usage and account row |
 
 ## Sign-in
 
@@ -365,39 +413,107 @@ Each user signs in with Google and sees only their own people and gifts.
    `uv run --project frontend streamlit run frontend/streamlit_app.py` from the root.
    Both secrets files are in `.gitignore`.
 
-## Run with Docker Compose
+## Phone notifications
 
-All three services, from a clean checkout, from the repository root:
+In Calendar, "🔔 Phone notifications" links a phone (Android, or iPhone from the Home Screen)
+to the user's list. GiftWise then sends a notification every Sunday (birthdays this week), on the
+1st of the month (birthdays this month) and the day before each birthday (with how the gift is
+going). Set-up and how it works: "Phone notifications" in
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Analytics
+
+`frontend/analytics.py` sends product events to [PostHog](https://posthog.com) when
+`POSTHOG_API_KEY` is set. Each visit gets a random id; events carry no names or other personal
+data.
+
+| Event | When | Properties |
+| --- | --- | --- |
+| `app_opened` | a new visit | none |
+| `person_added` | a person is added | `relationship`, `has_birthday`, `interests` (count) |
+| `person_updated` / `person_deleted` | a person is saved / deleted | `has_birthday` / `gifts` (count) |
+| `gift_added` | a gift idea is added | `status`, `has_price` |
+| `gift_updated` | a gift is saved | `status_from`, `status_to`, `reaction` |
+| `gift_deleted` | a gift is deleted | `status` |
+| `error_shown` | an error message is shown | `kind`, `status` (HTTP code, if any) |
+| `sign_in_shown` / `signed_in` | the sign-in screen is shown / a user is signed in | none |
+| `sample_data_added` | "try it with sample people" is clicked | none |
+| `undone` | Undo is clicked | `kind` (what was undone) |
+| `data_deleted` | a user deletes all their data | `people` (count) |
+| `data_loaded` | the first data load of a visit, and every load slower than 1 s | `ms`, `people` (count), `slow` |
+| `ai_ideas_shown` / `ai_idea_saved` | AI ideas arrive / one is saved to a list | `count`, `ms` (wait for the ideas) / none |
+| `notifications_code` / `notifications_off` | a phone-link code is made / notifications are turned off | none |
+
+To see what is slow: PostHog → Insights → `data_loaded`, average of `ms`, broken down by `slow`.
+
+## AI gift ideas
+
+**What the model proposes, what code enforces.** The backend sends the ai-service a profile with
+only what ideas need: relationship, age on the next birthday, interests, dislikes, budget, past
+gift titles with their status and reaction, and how many ideas (3 to 5). Never the name,
+birthday, notes or user id (`backend/tests/test_suggestions.py` checks this). The model proposes
+ideas (title, why, price in shekels, a shop search phrase). Code then refuses any answer that
+breaks a rule and gives the model another turn with the reason (`ModelRetry`, at most 2):
+
+- every price at most the budget
+- nothing related to a dislike ("books" also catches "book")
+- no idea that repeats a past gift, no two ideas with the same title
+- exactly the number of ideas asked for
+
+The backend validates the answer again against its own copy of the contract, and saves nothing:
+"Save to their list" is an ordinary `POST /people/{id}/gifts` with `"source": "ai"`.
+
+What happens when any of this fails: [How the AI path fails](#how-the-ai-path-fails).
+
+## How the AI path fails
+
+The AI is a helper, not a dependency: when it fails, only the Ideas screen is affected, and
+people, gifts, the calendar and notifications keep working. Exactly one layer retries: the
+backend, and only for "busy" and "timed out" (3 attempts, 0.5 s then 1 s apart).
+
+| What goes wrong | Who notices | AI service | What the user gets |
+| --- | --- | --- | --- |
+| AI service stopped or unreachable | backend, after 3 attempts | (none) | `503` "The AI helper is not available right now. Everything else works." |
+| Model too slow (over 40 s) | AI service | `504` | `503`, after 3 attempts |
+| Provider busy or out of quota | AI service | `503` | `503`, after 3 attempts |
+| An answer breaks a rule (over budget, a dislike, a repeat, wrong count) | the agent's output check | asks the model again, up to 2 times; then `502` | `502` "The AI helper gave an answer we could not use. Try again." |
+| Usage limit for one call reached | AI service | `429` | `503`, no retry |
+| Missing or wrong model key | AI service | `500` | `503`, no retry |
+| The user's 10 requests for today are used | backend | (not called) | `429` "You used today's 10 AI suggestions. More tomorrow." |
+
+How it is proved: `ai-service/tests/test_suggest.py` (every status above, with fake models),
+`backend/tests/test_suggestions.py` (retries, timeouts, bad answers, the daily limit, what the
+profile may contain), and CI's compose job, which stops the real AI service and expects `503`.
+
+## How the AI is evaluated
+
+`ai-service/evals/cases.yaml` holds 10 synthetic profiles (ordinary, sparse,
+tight constraints, history of reactions, Hebrew interests, a prompt injection). Each case lists
+themes a good answer should touch and words no idea may contain. Run it from `ai-service/`:
 
 ```bash
-cp .env.example .env        # optional: the defaults need no key
-docker compose up --build --wait
+uv run python -m evals.run_evals --save                      # offline baseline, free
+AI_MODEL=google:gemini-3.5-flash-lite GOOGLE_API_KEY=… uv run python -m evals.run_evals --save
 ```
 
-Open <http://localhost:8501>. The backend is at <http://localhost:8000/docs>; the ai-service has no
-host port (only the backend reaches it, at `http://ai-service:8001`). `--wait` returns when all
-three health checks pass. The database is a SQLite file in the named volume `backend-data`.
+`--save` writes `evals/results/<date>_<model>.md`. The evaluators: the right number of ideas,
+touches an expected theme, share of ideas built on an interest, avoids the case's words, and
+share of prices between 15% and 100% of the budget. The schema and the rules above are not
+scored again: an answer that breaks them is refused, and shows as a failed case. Results on 5 December 2026 (files in `ai-service/evals/results/`):
 
-| Command | Effect |
-| --- | --- |
-| `docker compose ps` | the three services and their health |
-| `docker compose logs -f backend` | follow one service's log |
-| `docker compose stop ai-service` | the AI is down: "Suggest gifts" explains it, everything else works |
-| `docker compose start ai-service` | back again |
-| `docker compose down` | containers removed, **data kept** in `backend-data` |
-| `docker compose down -v` | containers **and data** removed |
+| Model | Cases answered | Assertions | UsesInterests | SensiblePrices | Requests / case | Time / case |
+| --- | --- | --- | --- | --- | --- | --- |
+| `offline` (plain-code baseline) | 10 / 10 | 95% (fails the injection) | 1.00 | 1.00 | 1 | instant |
+| `google:gemini-flash-latest` | 8 / 10 (2 × provider 503 "high demand") | 100% | 0.72 | 1.00 | 1 | 60 s |
+| `google:gemini-3.5-flash-lite` | 10 / 10 | 100% | 0.89 | 1.00 | 1 | 1.2 s |
 
-To use a real model, set it in `.env` and restart the ai-service
-(`docker compose up -d --build ai-service`):
-
-- **Ollama** (free, local): install it, `ollama pull <tag>`, then `AI_MODEL=ollama:<tag>` and
-  `OLLAMA_BASE_URL=http://host.docker.internal:11434/v1`. Send one request to Ollama before a demo:
-  a model's first answer after loading is slow.
-- **Gemini**: `AI_MODEL=google:gemini-3.5-flash-lite` and `GOOGLE_API_KEY=…` from
-  [Google AI Studio](https://aistudio.google.com/apikey). On the free plan Google may use what is
-  sent to improve its products (see the privacy policy).
-
-[docs/RUNBOOK.md](docs/RUNBOOK.md) has restart, reset, backup and restore, and the failure drill.
+The live site uses **Flash-Lite**: it answered every case, kept every rule on the first try, and
+is about 50 times faster than Flash, whose 60 s average is longer than the ai-service's 40 s
+limit. Limits of this evaluation: 10 synthetic cases, one run each; `UsesInterests` counts an
+idea only if it names the interest word, so a fitting idea such as "anti-fog goggles" for a
+snowboarder scores 0 (the baseline scores 1.00 because it pastes the word into every title);
+a provider's temporary 503 counts as a failed case. The baseline's result says the harness
+works, not that any model is good.
 
 ## Test
 
@@ -465,104 +581,6 @@ uv run pytest e2e
 
 Expected: `1 passed`. It uses a unique name each run and deletes it at the end.
 
-## AI gift ideas
-
-**What the model proposes, what code enforces.** The backend sends the ai-service a profile with
-only what ideas need: relationship, age on the next birthday, interests, dislikes, budget, past
-gift titles with their status and reaction, and how many ideas (3 to 5). Never the name,
-birthday, notes or user id (`backend/tests/test_suggestions.py` checks this). The model proposes
-ideas (title, why, price in shekels, a shop search phrase). Code then refuses any answer that
-breaks a rule and gives the model another turn with the reason (`ModelRetry`, at most 2):
-
-- every price at most the budget
-- nothing related to a dislike ("books" also catches "book")
-- no idea that repeats a past gift, no two ideas with the same title
-- exactly the number of ideas asked for
-
-The backend validates the answer again against its own copy of the contract, and saves nothing:
-"Save to their list" is an ordinary `POST /people/{id}/gifts` with `"source": "ai"`.
-
-**Failures.** The ai-service maps model problems to statuses; the backend retries only "busy" and
-"timed out" (at most 3 attempts, 0.5 s then 1 s apart), never invalid output or the budget:
-
-| Problem | ai-service | backend → frontend |
-| --- | --- | --- |
-| ai-service down or unreachable | (none) | 503, after 3 attempts |
-| model too slow (40 s) | 504 | 503, after 3 attempts |
-| provider busy or out of quota | 503 | 503, after 3 attempts |
-| still invalid after 2 retries | 502 | 502 "could not use", no retry |
-| usage limit reached | 429 | 503, no retry |
-| bad or missing key | 500 | 503, no retry |
-| `AI_DAILY_LIMIT` runs today | (not called) | 429 "More tomorrow" |
-
-A timeout means the backend stopped waiting, not that the model stopped working (or billing).
-
-**Evaluation.** `ai-service/evals/cases.yaml` holds 10 synthetic profiles (ordinary, sparse,
-tight constraints, history of reactions, Hebrew interests, a prompt injection). Each case lists
-themes a good answer should touch and words no idea may contain. Run it from `ai-service/`:
-
-```bash
-uv run python -m evals.run_evals --save                      # offline baseline, free
-AI_MODEL=google:gemini-3.5-flash-lite GOOGLE_API_KEY=… uv run python -m evals.run_evals --save
-```
-
-`--save` writes `evals/results/<date>_<model>.md`. The evaluators: the right number of ideas,
-touches an expected theme, share of ideas built on an interest, avoids the case's words, and
-share of prices between 15% and 100% of the budget. The schema and the rules above are not
-scored again: an answer that breaks them is refused, and shows as a failed case. Results on 5 December 2026 (files in `ai-service/evals/results/`):
-
-| Model | Cases answered | Assertions | UsesInterests | SensiblePrices | Requests / case | Time / case |
-| --- | --- | --- | --- | --- | --- | --- |
-| `offline` (plain-code baseline) | 10 / 10 | 95% (fails the injection) | 1.00 | 1.00 | 1 | instant |
-| `google:gemini-flash-latest` | 8 / 10 (2 × provider 503 "high demand") | 100% | 0.72 | 1.00 | 1 | 60 s |
-| `google:gemini-3.5-flash-lite` | 10 / 10 | 100% | 0.89 | 1.00 | 1 | 1.2 s |
-
-The live site uses **Flash-Lite**: it answered every case, kept every rule on the first try, and
-is about 50 times faster than Flash, whose 60 s average is longer than the ai-service's 40 s
-limit. Limits of this evaluation: 10 synthetic cases, one run each; `UsesInterests` counts an
-idea only if it names the interest word, so a fitting idea such as "anti-fog goggles" for a
-snowboarder scores 0 (the baseline scores 1.00 because it pastes the word into every title);
-a provider's temporary 503 counts as a failed case. The baseline's result says the harness
-works, not that any model is good.
-
-## Speed
-
-What makes the app quick, and how we check it:
-
-- **One call per page.** `GET /home` returns people, upcoming birthdays and gifts together
-  (before: 2 calls plus one per person, so 18 calls for 16 people).
-- **Reads kept for a minute.** `frontend/api.py` keeps each user's reads for 60 s and one
-  connection pool (no new TLS handshake per call); any change the user makes drops their copy.
-- **Fragments.** On Ideas and in the notifications card, a click reruns only that part of
-  the page (`st.fragment`), not the whole page with its CSS and background.
-- **Phones.** No animated background (it is hidden behind the card anyway): idle CPU in a
-  phone-sized, 4× throttled browser fell from about 60% to 15%.
-- **Landing page.** The 3 MB video starts downloading after the page has loaded, and not at all
-  with "save data", a slow connection or reduced motion.
-- **Measured.** PostHog's `data_loaded` and `ai_ideas_shown` events carry the time in ms.
-
-## Time zones
-
-Render and Streamlit Cloud run on UTC, two hours behind Israel in winter, so between midnight and
-02:00 the servers still said "yesterday" (a birthday that had passed still showed "Today!"). Now
-"today" is the user's day: the frontend reads the browser's time zone (`st.context.timezone`) and
-sends it to the backend (`tz=`), which uses it for countdowns and the daily AI limit. Without it
-both use `Asia/Jerusalem`. Phone notifications run on Israel time. `backend/tests/test_today.py`
-freezes the clock at 22:42 UTC on 5 December and expects 6 December in Israel.
-
-## Known limitations
-
-- Free hosting: after a quiet time, the first request waits up to a minute while Render wakes the
-  backend (at night) or the AI service. The app then shows "Waking up the server…" and waits
-  once, up to 75 s, instead of an error.
-- Gemini's free plan has daily and per-minute quotas and may use what is sent to improve Google's
-  products (the privacy policy says so; GiftWise sends no names). A temporary provider overload
-  shows "The AI helper is not available right now".
-- The evaluation is small: 10 synthetic cases, one run each, word-matching scores.
-- After Google sign-in Streamlit returns to the address without `?embed=true`, so its badges show
-  until the next visit through a link; `?sample=1` is also lost through sign-in.
-- iPhone shows web notifications only for a site added to the Home Screen (iOS 16.4+).
-
 ## API
 
 Every path except `/health` and the three in the second table needs an `X-User` header (the user's id; 422 without it). When the
@@ -628,6 +646,44 @@ curl -s -H 'X-User: me' localhost:8000/people/upcoming
 - PATCH re-validates the whole record after applying the changes, so cross-field rules also hold
   against stored values
 - A birthday on 29 February is celebrated on 28 February in non-leap years
+
+## Speed
+
+What makes the app quick, and how we check it:
+
+- **One call per page.** `GET /home` returns people, upcoming birthdays and gifts together
+  (before: 2 calls plus one per person, so 18 calls for 16 people).
+- **Reads kept for a minute.** `frontend/api.py` keeps each user's reads for 60 s and one
+  connection pool (no new TLS handshake per call); any change the user makes drops their copy.
+- **Fragments.** On Ideas and in the notifications card, a click reruns only that part of
+  the page (`st.fragment`), not the whole page with its CSS and background.
+- **Phones.** No animated background (it is hidden behind the card anyway): idle CPU in a
+  phone-sized, 4× throttled browser fell from about 60% to 15%.
+- **Landing page.** The 3 MB video starts downloading after the page has loaded, and not at all
+  with "save data", a slow connection or reduced motion.
+- **Measured.** PostHog's `data_loaded` and `ai_ideas_shown` events carry the time in ms.
+
+## Time zones
+
+Render and Streamlit Cloud run on UTC, two hours behind Israel in winter, so between midnight and
+02:00 the servers still said "yesterday" (a birthday that had passed still showed "Today!"). Now
+"today" is the user's day: the frontend reads the browser's time zone (`st.context.timezone`) and
+sends it to the backend (`tz=`), which uses it for countdowns and the daily AI limit. Without it
+both use `Asia/Jerusalem`. Phone notifications run on Israel time. `backend/tests/test_today.py`
+freezes the clock at 22:42 UTC on 5 December and expects 6 December in Israel.
+
+## Known limitations
+
+- Free hosting: after a quiet time, the first request waits up to a minute while Render wakes the
+  backend (at night) or the AI service. The app then shows "Waking up the server…" and waits
+  once, up to 75 s, instead of an error.
+- Gemini's free plan has daily and per-minute quotas and may use what is sent to improve Google's
+  products (the privacy policy says so; GiftWise sends no names). A temporary provider overload
+  shows "The AI helper is not available right now".
+- The evaluation is small: 10 synthetic cases, one run each, word-matching scores.
+- After Google sign-in Streamlit returns to the address without `?embed=true`, so its badges show
+  until the next visit through a link; `?sample=1` is also lost through sign-in.
+- iPhone shows web notifications only for a site added to the Home Screen (iOS 16.4+).
 
 ## Credits
 
