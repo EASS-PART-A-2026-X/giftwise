@@ -735,14 +735,34 @@ DM Mono, Instrument Serif and Inter.
 <!-- Write this section yourself, in your own words: which tools you used, what help you got,
      and which checks you ran to verify it. The course asks for this; it is short. -->
 
-- **Tools:** …
-- **Help received:** …
-- **How I verified it:** …
+**Tools**
+
+* Claude (by Anthropic): The primary tool. Helped with writing code, design, the README, diagrams, and video editing.
+* Fish Audio: AI voiceover for the short video.
+* Clipchamp automated voice: Used in the first video.
+* Gemini 3.5 Flash-Lite: This is part of the product itself (suggests gift ideas in the app), not a development aid.
+
+**Help received**
+
+* Frontend design: Labeled panels, bold typography, light and dark modes, and a toast/notification card with an Undo button and an "Open" button. Includes fixing dark mode bugs (invisible fields and dates) and mobile responsiveness.
+* Testing: Adding frontend tests (dark mode, adding a new person) and keeping `ruff` clean.
+* README: Reorganizing it in the style of other course projects. Adding a course checklist, security and AI failure tables, AI evaluation, screenshots, a top header animation, and architecture and folder structure diagrams.
+* Demo videos: Scripting, filming guidelines, and editing (cutting, subtitles, syncing to the voiceover).
+* Docker and submission: Help with running locally (`docker compose`), drafting git commands, YouTube descriptions, and the submission message.
+
+**How I verified it**
+
+* Ran the tests: 83 in the frontend, 160 in the backend, and 27 in `ai-service`, all passing.
+* Ran `docker compose up --wait` and verified that all three services are healthy.
+* Stopped the AI service and checked that the app displays a message instead of crashing.
+* Manually checked the app in light mode, dark mode, and on mobile via screenshots.
+* CI in GitHub Actions is green.
+* Reviewed every change (`git diff`) before committing, and drafted and sent every message to the instructor myself.
 
 ## Open-source evidence
 
 | # | Student (GitHub) | Official repository | License | Stars (date checked) | PR URL | Contribution summary | Merge evidence on main branch |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | | | | | | | |
-| 2 | | | | | | | |
-| 3 | | | | | | | |
+|---|---|---|---|---|---|---|---|
+| 1 | [deni-ing](https://github.com/deni-ing) | [penpot/penpot](https://github.com/penpot/penpot) | MPL-2.0 | 62.3k (2026-11-11) | [#12943](https://github.com/penpot/penpot/pull/12943) | Made the GitHub logo on the login page follow the light/dark theme, so it is visible in the light theme (fixes #12938). | Merged into `develop` (the default branch) as [d774e19](https://github.com/penpot/penpot/commit/d774e197d0435422bcfd3cac3064622ea79396d3) |
+| 2 | [deni-ing](https://github.com/deni-ing) | [github-linguist/linguist](https://github.com/github-linguist/linguist) | MIT | 13.8k (2026-11-25) | [#8325](https://github.com/github-linguist/linguist/pull/8325) | Added a color for the Lean language in `languages.yml` (fixes #8317). | Merged into `main` via the merge queue; shipped in [v9.8.0](https://github.com/github-linguist/linguist/releases/tag/v9.8.0) |
+| 3 | [deni-ing](https://github.com/deni-ing) | [tldr-pages/tldr](https://github.com/tldr-pages/tldr) | CC BY 4.0 | 64.4k (2026-12-13) | [#25107](https://github.com/tldr-pages/tldr/pull/25107) | Added a new page for `tlmgr init-usertree` (part of #6464). | Merged into `main` as [6893442](https://github.com/tldr-pages/tldr/commit/68934428ba4743f9c24c37f0890a33695cc1974b) |
