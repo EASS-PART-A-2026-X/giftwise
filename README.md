@@ -19,7 +19,8 @@ you like, and reminds your phone before the day comes.
 
 <p align="center">
   <b><a href="https://giftwise.streamlit.app/?embed=true&intro=seen">🎁 Open the app</a></b> ·
-  <b><a href="https://youtu.be/jKGjN0SK2-k">▶️ Watch the demo (1:43)</a></b> ·
+  <b><a href="https://youtu.be/KA0BLADmX8w">▶️ Watch the demo (2:15)</a></b> ·
+  <b><a href="https://youtu.be/O0E2EBtGJU4">▶ EX3 demo (4:00)</a></b> ·
   <a href="https://giftwise-uy37.onrender.com">Landing page</a>
 </p>
 
@@ -44,7 +45,8 @@ wakes up. The app says so, and tries again by itself.</sub>
   rules enforced in code, Docker Compose for all three services, failure tests, an evaluation
   set with real-model results, CI on every push, a runbook and a free live deployment
   ([AI gift ideas](#ai-gift-ideas), [EX3 submission](#ex3-submission))
-- 🎬 **Demo video:** [youtu.be/jKGjN0SK2-k](https://youtu.be/jKGjN0SK2-k)
+- 🎬 **Demo video:** [youtu.be/KA0BLADmX8w](https://youtu.be/KA0BLADmX8w)
+- 🎥 **EX3 demo:** [youtu.be/O0E2EBtGJU4](https://youtu.be/O0E2EBtGJU4)
 - 🏷️ **Release:** tag `v1.0.0` on the submitted commit
 
 ## The app
@@ -723,7 +725,8 @@ DM Mono, Instrument Serif and Inter.
 | AI evaluation dataset and results | `ai-service/evals/`; results table under [AI gift ideas](#ai-gift-ideas) |
 | Runbook | [docs/RUNBOOK.md](docs/RUNBOOK.md) |
 | Release | tag `v1.0.0` on the submitted commit (`git tag v1.0.0 && git push origin v1.0.0`) |
-| Recorded demo (English, 1:43) | [youtu.be/jKGjN0SK2-k](https://youtu.be/jKGjN0SK2-k) |
+| Recorded demo (English, 2:15) | [youtu.be/KA0BLADmX8w](https://youtu.be/KA0BLADmX8w) |
+| EX3 demo (English, 4:00) | [youtu.be/O0E2EBtGJU4](https://youtu.be/O0E2EBtGJU4) |
 | AI-use note | below, written by the student |
 | Open-source evidence | table below |
 
